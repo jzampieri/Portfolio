@@ -1,0 +1,58 @@
+.stack {
+  padding-top: var(--section-y);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.title {
+  font-size: var(--fs-h2);
+}
+
+.grid {
+  display: grid;
+  gap: 28px 20px;
+}
+
+/* Classic group box: 1px frame with the title cut into the top edge. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 18px 20px;
+  border: 1px solid var(--ink);
+}
+
+.legend {
+  padding: 0 6px;
+  margin-left: -6px;
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+}
+
+.note {
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.items {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1060px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -1,0 +1,34 @@
+.notFound {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--menubar-h) + 32px) var(--gutter) 48px;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 520px;
+}
+
+.title {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+}
+
+.body {
+  margin-top: 10px;
+  font-size: var(--fs-sm);
+}
+
+.code {
+  margin-top: 10px;
+  font-family: var(--font-pixel);
+  font-size: var(--fs-sm);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}

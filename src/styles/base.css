@@ -1,0 +1,218 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--paper);
+  scrollbar-gutter: stable;
+  cursor: url('/cursors/arrow.svg') 0 0, default;
+}
+
+html.is-busy,
+html.is-busy * {
+  cursor: url('/cursors/wait.svg') 8 7, wait !important;
+}
+
+a,
+button,
+[role='button'],
+label {
+  cursor: url('/cursors/hand.svg') 5 0, pointer;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--ink);
+  background: var(--paper);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote,
+fieldset {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Marching-ants focus ring. */
+:focus-visible {
+  outline: 1px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+/* ---------- utilities ---------- */
+
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: calc(var(--menubar-h) + 8px);
+  left: 8px;
+  z-index: 200;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--font-pixel);
+  font-size: var(--fs-ui);
+  transform: translateY(-300%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+.pixel {
+  font-family: var(--font-pixel);
+}
+
+.label {
+  font-family: var(--font-pixel);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.caret::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.9em;
+  margin-left: 0.08em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  animation: blink 1.06s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Revealed by JS (window open / type-on / appear). Hidden only when JS runs and motion is allowed. */
+html.js-motion [data-window],
+html.js-motion [data-appear] {
+  visibility: hidden;
+}
+
+/* Zoom-rect layer and dither cover — painted by motion/pixel.js */
+.zoom-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+}
+
+.zoom-rect {
+  position: absolute;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--paper);
+}
+
+.dither-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: all;
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+html.js-motion [data-cell],
+html.js-motion [data-tick] {
+  visibility: hidden;
+}

@@ -1,0 +1,45 @@
+/* 1-bit design tokens. Two colours only; every "grey" is a dither pattern. */
+:root {
+  --ink: #000000;
+  --paper: #ffffff;
+
+  /* Dither patterns (ink on paper). Swapped automatically in inverted mode. */
+  --dither-50: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 2px 2px;
+  --dither-25: conic-gradient(at 1px 1px, var(--paper) 75%, var(--ink) 0) 0 0 / 2px 2px;
+  --dither-6: conic-gradient(at 1px 1px, var(--paper) 75%, var(--ink) 0) 0 0 / 4px 4px;
+  --stripes: repeating-linear-gradient(var(--ink) 0 1px, transparent 1px 2px);
+
+  /* Type */
+  --font-pixel: 'Geist Pixel Variable', 'Geist Mono Variable', ui-monospace, monospace;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  --fs-display: clamp(2.75rem, 7.5vw, 6.5rem);
+  --fs-h1: clamp(2rem, 4.2vw, 3.25rem);
+  --fs-h2: clamp(1.5rem, 2.6vw, 2rem);
+  --fs-h3: 1.25rem;
+  --fs-lead: clamp(1.125rem, 1.6vw, 1.3125rem);
+  --fs-body: 0.9375rem;
+  --fs-sm: 0.8125rem;
+  --fs-ui: 0.875rem;
+  --fs-micro: 0.6875rem;
+
+  /* Geometry — integer pixels only, so every edge stays crisp. */
+  --line: 1px;
+  --shadow: 2px 2px 0 var(--ink);
+  --r-btn: 7px;
+  --menubar-h: 30px;
+  --titlebar-h: 22px;
+
+  --gutter: clamp(16px, 4vw, 48px);
+  --section-y: clamp(72px, 10vw, 140px);
+  --container: 1120px;
+
+  /* Motion — stepped, never smooth: the screen redraws, it does not glide. */
+  --step-fast: 120ms;
+}
+
+/* Inverse video: the classic 1-bit "dark mode". */
+:root[data-invert='true'] {
+  --ink: #ffffff;
+  --paper: #000000;
+}

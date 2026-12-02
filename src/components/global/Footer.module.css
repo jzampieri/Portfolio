@@ -1,0 +1,35 @@
+.footer {
+  margin-top: var(--section-y);
+  background: var(--paper);
+  font-family: var(--font-pixel);
+  font-size: var(--fs-ui);
+}
+
+.rule {
+  height: 6px;
+  border-top: 1px solid var(--ink);
+  background: var(--dither-50);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-block: 18px max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ink);
+}
+
+.built {
+  color: var(--ink);
+}
+
+.top {
+  padding: 2px 8px;
+}
+
+.top:hover {
+  background: var(--ink);
+  color: var(--paper);
+}

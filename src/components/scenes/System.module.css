@@ -1,0 +1,170 @@
+.system {
+  padding-top: var(--section-y);
+}
+
+.body {
+  display: grid;
+  gap: 32px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title {
+  font-size: var(--fs-h2);
+}
+
+.intro {
+  font-size: var(--fs-sm);
+}
+
+.steps {
+  margin-top: 8px;
+  border-top: 1px solid var(--ink);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 6px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.num {
+  font-family: var(--font-pixel);
+  font-size: var(--fs-sm);
+}
+
+.stepTitle {
+  font-size: 1rem;
+}
+
+.stepText {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+/* Pinned: the current decision is inverted, the next ones are dimmed with a dither. */
+.system[data-mode='pinned'] .step[data-state='now'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.system[data-mode='pinned'] .step[data-state='off'] .stepText {
+  display: none;
+}
+
+.system[data-mode='pinned'] .step[data-state='on'] .stepText {
+  display: none;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  border: 1px solid var(--ink);
+  background: var(--dither-6);
+  shape-rendering: crispEdges;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.edgeLabel {
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  fill: var(--ink);
+}
+
+.edgeLabel[data-state='off'] {
+  visibility: hidden;
+}
+
+.node rect {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.nodeName {
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  fill: var(--ink);
+}
+
+.nodeSub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: var(--ink);
+}
+
+.node[data-state='off'] rect {
+  stroke-dasharray: 4 4;
+}
+
+.node[data-state='off'] text {
+  visibility: hidden;
+}
+
+.node[data-state='now'] rect {
+  fill: var(--ink);
+}
+
+.node[data-state='now'] text {
+  fill: var(--paper);
+}
+
+/* display (not visibility): a visible child would escape a hidden parent. */
+.packets {
+  display: none;
+}
+
+.system[data-done='true'] .packets {
+  display: inline;
+}
+
+.packet {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+  visibility: hidden;
+}
+
+.caption {
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 1024px) {
+  .body {
+    grid-template-columns: 5fr 7fr;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 700px) {
+  .system {
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    padding-block: calc(var(--menubar-h) + 24px) 24px;
+  }
+
+  .system > :global(.container) {
+    width: 100%;
+  }
+}

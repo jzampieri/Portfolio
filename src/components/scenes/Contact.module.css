@@ -1,0 +1,43 @@
+.contact {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--section-y);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 760px;
+}
+
+.title {
+  font-size: var(--fs-h1);
+}
+
+.body {
+  max-width: 44ch;
+  margin-top: 14px;
+}
+
+.mail {
+  margin-top: 14px;
+  font-family: var(--font-pixel);
+  font-size: var(--fs-lead);
+  word-break: break-word;
+}
+
+.mail a {
+  background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 1px no-repeat;
+}
+
+.mail a:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
+}
+
