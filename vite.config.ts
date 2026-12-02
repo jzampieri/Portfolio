@@ -1,15 +1,20 @@
-import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
-  server: {
-    // Honour an injected PORT so the dev server can be started alongside others.
-    port: process.env.PORT ? Number(process.env.PORT) : 5173,
+  plugins: [react()],
+  optimizeDeps: {
+    // Pre-bundle every GSAP entry together so they share one core instance.
+    include: [
+      'gsap',
+      'gsap/ScrollTrigger',
+      'gsap/SplitText',
+      'gsap/MotionPathPlugin',
+      '@gsap/react',
+      'lenis',
+      '@phosphor-icons/react',
+      'simple-icons',
+    ],
   },
 })

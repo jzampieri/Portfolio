@@ -1,219 +1,316 @@
-import { useEffect, useRef, useState } from 'react';
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../lib/gsap';
-import { useMagnetic } from '../lib/useMagnetic';
-import { dictionaries, profile, type Lang } from '../content/site';
-import { gotoPanel } from '../hooks/usePager';
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { ArrowUpRight, DownloadSimple } from '@phosphor-icons/react'
+import { profile } from '../content/site'
+import { useLang } from '../lib/i18n'
+import { gsap, ScrollTrigger, useGSAP, ease, prefersReducedMotion } from '../lib/gsap'
+import { scrollToId, setScrollLocked } from '../lib/smooth-scroll'
+import { Magnetic } from './motion/Magnetic'
+import { Roll } from './motion/Roll'
 
-interface Props {
-  lang: Lang;
-  onToggleLang: () => void;
-  /** The pager stands down while the menu covers the screen. */
-  onOpenChange: (open: boolean) => void;
-}
+const YEAR = new Date().getFullYear()
 
-export default function Nav({ lang, onToggleLang, onOpenChange }: Props) {
-  const bar = useRef<HTMLDivElement>(null);
-  const overlay = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const openRef = useRef(false);
-  const burger = useMagnetic<HTMLButtonElement>(0.4);
-  const t = dictionaries[lang];
+export function Nav() {
+  const { t, lang, toggle } = useLang()
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState<string | null>(null)
+  const fabRef = useRef<HTMLDivElement>(null)
+  const fabButtonRef = useRef<HTMLButtonElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const scrolledRef = useRef(false)
+  const wasOpenRef = useRef(false)
+  const openerRef = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
-    openRef.current = open;
-    onOpenChange(open);
-    document.body.style.overflow = open ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open, onOpenChange]);
+  const showFab = (show: boolean) => {
+    const fab = fabRef.current
+    if (!fab) return
+    gsap.to(fab, {
+      scale: show ? 1 : 0,
+      autoAlpha: show ? 1 : 0,
+      duration: show ? 0.6 : 0.35,
+      ease: show ? 'back.out(1.7)' : 'power3.in',
+      overwrite: true,
+    })
+  }
 
-  /* --- the bar retracts on the way down, returns on the way up --- */
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      const shift = gsap.quickTo(bar.current, 'yPercent', { duration: 0.5, ease: 'power3.out' });
+  // Once the top bar has scrolled away, the menu lives in a round button.
+  useGSAP(() => {
+    gsap.set(fabRef.current, { scale: 0, autoAlpha: 0 })
+    gsap.set(overlayRef.current, { autoAlpha: 0 })
+    ScrollTrigger.create({
+      refreshPriority: -1,
+      start: () => window.innerHeight * 0.5,
+      end: 'max',
+      onToggle: (self) => {
+        scrolledRef.current = self.isActive
+        if (!wasOpenRef.current) showFab(self.isActive)
+      },
+    })
 
+    // Over the dark closing panel the button flips to light, so it never disappears.
+    const contact = document.getElementById('contato')
+    if (contact && fabButtonRef.current) {
       ScrollTrigger.create({
-        start: 'top -120',
-        end: 'max',
-        onUpdate: (self) => {
-          if (openRef.current) return;
-          shift(self.direction === 1 ? -100 : 0);
-        },
-        onLeaveBack: () => {
-          shift(0);
-        },
-      });
-    },
-    { scope: bar },
-  );
+        refreshPriority: -1,
+        trigger: contact,
+        start: 'top 80px',
+        end: 'bottom top',
+        toggleClass: { targets: fabButtonRef.current, className: 'is-on-dark' },
+      })
+    }
 
-  /* --- overlay: three panels wipe in, then the links climb out of their masks --- */
+    // Sections live outside this component, so pass elements rather than selector text.
+    t.nav.links.forEach(({ id }) => {
+      const section = document.getElementById(id)
+      if (!section) return
+      ScrollTrigger.create({
+        refreshPriority: -1,
+        trigger: section,
+        start: 'top 50%',
+        end: 'bottom 50%',
+        onToggle: (self) => setActive((prev) => (self.isActive ? id : prev === id ? null : prev)),
+      })
+    })
+  })
+
+  /*
+    The menu opens as a circle growing out of whichever button was pressed,
+    the links rise out of their masks, then the side details fade in.
+    Closing reverses the circle back into the button.
+  */
   useGSAP(
     () => {
-      const el = overlay.current;
-      if (!el) return;
-      const reduced = prefersReducedMotion();
+      const overlay = overlayRef.current
+      if (!overlay) return
+      const from = openerRef.current ?? fabButtonRef.current
+      const r = from?.getBoundingClientRect()
+      const x = r ? r.left + r.width / 2 : window.innerWidth - 60
+      const y = r ? r.top + r.height / 2 : 60
+      const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+      const still = prefersReducedMotion()
+      const main = document.getElementById('main')
 
       if (open) {
-        gsap.set(el, { pointerEvents: 'auto', autoAlpha: 1 });
-
-        const tl = gsap.timeline();
-        tl.fromTo(
-          '.menu-panel',
-          { yPercent: -101 },
-          { yPercent: 0, duration: 0.7, ease: 'power4.inOut', stagger: 0.07 },
-        )
+        wasOpenRef.current = true
+        setScrollLocked(true)
+        main?.setAttribute('inert', '')
+        showFab(true)
+        gsap
+          .timeline()
+          .set(overlay, { autoAlpha: 1 })
           .fromTo(
-            '.menu-link',
-            { yPercent: 115, rotate: 4 },
-            { yPercent: 0, rotate: 0, duration: 0.8, ease: 'power4.out', stagger: 0.07 },
-            0.45,
+            overlay,
+            { clipPath: `circle(0px at ${x}px ${y}px)` },
+            { clipPath: `circle(${radius}px at ${x}px ${y}px)`, duration: still ? 0 : 1.05, ease: ease.inOut },
           )
           .fromTo(
-            '.menu-meta',
-            { autoAlpha: 0, y: 18 },
-            { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.06 },
-            0.7,
-          );
-
-        if (reduced) tl.progress(1);
-      } else {
-        const tl = gsap.timeline({
+            '.menu__link-inner',
+            { yPercent: 115 },
+            { yPercent: 0, duration: still ? 0 : 1.1, stagger: 0.07, ease: ease.out },
+            still ? 0 : '-=0.6',
+          )
+          .fromTo(
+            '.menu__reveal',
+            { autoAlpha: 0, y: 24 },
+            { autoAlpha: 1, y: 0, duration: still ? 0 : 0.9, stagger: 0.06, ease: ease.out },
+            still ? 0 : '<0.15',
+          )
+          // focus once the overlay is visible, or the browser ignores it
+          .add(() => overlay.querySelector<HTMLElement>('.menu__link')?.focus({ preventScroll: true }), 0.05)
+      } else if (wasOpenRef.current) {
+        wasOpenRef.current = false
+        main?.removeAttribute('inert')
+        gsap.to(overlay, {
+          clipPath: `circle(0px at ${x}px ${y}px)`,
+          duration: still ? 0 : 0.85,
+          ease: ease.inOut,
           onComplete: () => {
-            gsap.set(el, { pointerEvents: 'none', autoAlpha: 0 });
+            gsap.set(overlay, { autoAlpha: 0 })
+            setScrollLocked(false)
           },
-        });
-        tl.to('.menu-link', { yPercent: -115, duration: 0.4, ease: 'power3.in', stagger: 0.04 })
-          .to('.menu-meta', { autoAlpha: 0, duration: 0.25 }, 0)
-          .to(
-            '.menu-panel',
-            { yPercent: 101, duration: 0.6, ease: 'power4.inOut', stagger: 0.06 },
-            0.2,
-          );
-
-        if (reduced) tl.progress(1);
+        })
+        if (!scrolledRef.current) showFab(false)
+        openerRef.current?.focus({ preventScroll: true })
       }
     },
-    { scope: overlay, dependencies: [open], revertOnUpdate: false },
-  );
+    { dependencies: [open], scope: overlayRef },
+  )
 
-  const go = (id: string) => {
-    setOpen(false);
-    // Wait for the overlay to clear before the pager moves underneath it.
-    window.setTimeout(() => gotoPanel(id), 520);
-  };
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const openFrom = (el: HTMLElement | null) => {
+    openerRef.current = el
+    setOpen((o) => !o)
+  }
+
+  const go = (id: string) => (e: MouseEvent) => {
+    e.preventDefault()
+    if (open) {
+      setOpen(false)
+      window.setTimeout(() => scrollToId(id), 450)
+    } else scrollToId(id)
+  }
+
+  const setLang = (target: 'pt' | 'en') => {
+    if (lang !== target) toggle()
+  }
 
   return (
     <>
-      <div ref={bar} className="fixed inset-x-0 top-0 z-[100]">
-        <nav className="tile--void flex h-[var(--nav-h)] items-center justify-between px-[clamp(16px,3vw,32px)]">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              go('top');
-            }}
-            className="link-swap t-eyebrow tracking-[0.2em] text-white"
-            aria-label={profile.fullName}
-          >
-            <span>JZ</span>
-            <span aria-hidden="true">JZ</span>
-          </a>
+      <a className="skip" href="#main">
+        {t.skip}
+      </a>
 
-          <div className="flex items-center gap-[clamp(10px,2vw,20px)]">
-            <a
-              href={profile.resume}
-              download
-              className="link-swap t-fine hidden text-white/70 ph:block"
-            >
-              <span>{t.nav.resume}</span>
-              <span aria-hidden="true">{t.nav.resume}</span>
-            </a>
+      <header className="topbar">
+        <a href="#top" className="topbar__brand" onClick={go('top')}>
+          <span className="topbar__copy" aria-hidden="true">
+            ©
+          </span>
+          <span className="topbar__flip">
+            <span>{profile.name}</span>
+            <span aria-hidden="true">{t.hero.role}</span>
+          </span>
+        </a>
 
-            <button
-              onClick={onToggleLang}
-              className="lang-toggle t-fine text-white/50 transition-colors hover:text-white"
-              aria-label={lang === 'pt' ? 'Switch to English' : 'Mudar para português'}
-            >
-              <span className={lang === 'pt' ? 'text-white' : ''}>PT</span>
-              <span className="mx-1 opacity-40">/</span>
-              <span className={lang === 'en' ? 'text-white' : ''}>EN</span>
-            </button>
-
-            <button
-              ref={burger}
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              aria-controls="main-menu"
-              aria-label={open ? t.nav.close : t.nav.menu}
-              className={`burger ${open ? 'is-open' : ''}`}
-            >
-              <span className="burger__bar" />
-              <span className="burger__bar" />
-            </button>
-          </div>
-        </nav>
-      </div>
-
-      {/* ---- full-screen menu ---- */}
-      <div
-        ref={overlay}
-        id="main-menu"
-        className="invisible fixed inset-0 z-[99] opacity-0"
-        style={{ pointerEvents: 'none' }}
-      >
-        <div className="absolute inset-0 flex" aria-hidden="true">
-          <div className="menu-panel h-full flex-1 bg-[color:var(--color-tile-3)]" />
-          <div className="menu-panel h-full flex-1 bg-[color:var(--color-tile-1)]" />
-          <div className="menu-panel h-full flex-1 bg-[color:var(--color-void)]" />
-        </div>
-
-        <div className="relative flex h-full flex-col justify-between px-[clamp(20px,5vw,64px)] pb-[clamp(24px,4vw,48px)] pt-[calc(var(--nav-h)+clamp(32px,8vw,90px))]">
+        <nav aria-label="Principal" className="topbar__nav">
           <ul>
-            {t.nav.sections.map((s) => (
-              <li key={s.id} className="gs-mask block w-full">
-                <button
-                  onClick={() => go(s.id)}
-                  className="menu-link t-menu block w-full py-[clamp(2px,0.6vw,8px)] text-left text-white"
+            {t.nav.links.map(({ id, label }) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  onClick={go(id)}
+                  className="topbar__link has-roll"
+                  aria-current={active === id ? 'location' : undefined}
                 >
-                  {s.label}
-                </button>
+                  <Roll text={label} />
+                </a>
               </li>
             ))}
           </ul>
+        </nav>
 
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-            <div className="menu-meta">
-              <p className="t-eyebrow mb-2 text-white/35">{t.nav.reach}</p>
-              <a href={`mailto:${profile.email}`} className="link-swap t-body text-white">
-                <span>{profile.email}</span>
-                <span aria-hidden="true">{profile.email}</span>
+        <div className="topbar__actions">
+          <button type="button" className="topbar__link has-roll" onClick={toggle} aria-label={t.nav.langSwitchAria}>
+            <Roll text={t.nav.langSwitch} />
+          </button>
+          <a className="topbar__link topbar__resume has-roll" href={profile.resume} download>
+            <Roll text={t.nav.resume} />
+            <DownloadSimple weight="bold" aria-hidden="true" />
+          </a>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="topbar__link topbar__menu has-roll"
+            aria-expanded={open}
+            aria-controls="menu"
+            onClick={() => openFrom(menuButtonRef.current)}
+          >
+            <Roll text={t.nav.menu} />
+          </button>
+        </div>
+      </header>
+
+      <div ref={fabRef} className="fab">
+        <Magnetic strength={0.45}>
+          <button
+            ref={fabButtonRef}
+            type="button"
+            className={`fab__button ${open ? 'is-open' : ''}`}
+            aria-expanded={open}
+            aria-controls="menu"
+            aria-label={open ? t.nav.close : t.nav.menu}
+            onClick={() => openFrom(fabButtonRef.current)}
+          >
+            <span className="fab__icon" data-magnetic-label aria-hidden="true">
+              <span className="fab__line" />
+              <span className="fab__line" />
+            </span>
+          </button>
+        </Magnetic>
+      </div>
+
+      <div ref={overlayRef} id="menu" className="menu" role="dialog" aria-modal="true" aria-label={t.nav.menu} inert={!open}>
+        <div className="menu__inner">
+          <nav className="menu__nav" aria-label={t.nav.menu}>
+            <ul>
+              {t.nav.links.map(({ id, label }) => (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    onClick={go(id)}
+                    className={`menu__link has-roll ${active === id ? 'is-current' : ''}`}
+                    aria-current={active === id ? 'location' : undefined}
+                  >
+                    <span className="menu__link-mask">
+                      <span className="menu__link-inner">
+                        <Roll text={label} />
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <aside className="menu__aside">
+            <div className="menu__reveal">
+              <p className="menu__label">{t.nav.contact}</p>
+              <a className="menu__mail has-roll" href={`mailto:${profile.email}`}>
+                <Roll text={profile.email} />
+              </a>
+              <a className="menu__small has-roll" href={profile.phoneHref}>
+                <Roll text={profile.phone} />
               </a>
             </div>
-
-            <div className="menu-meta flex gap-6">
-              {[
-                { label: 'GitHub', href: profile.github },
-                { label: 'LinkedIn', href: profile.linkedin },
-                { label: t.nav.resume, href: profile.resume },
-              ].map((l) => (
-                <a
-                  key={l.label}
-                  href={l.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="link-swap t-caption text-white/70"
-                >
-                  <span>{l.label}</span>
-                  <span aria-hidden="true">{l.label}</span>
-                </a>
-              ))}
+            <div className="menu__reveal">
+              <p className="menu__label">{t.nav.socials}</p>
+              <ul className="menu__list">
+                <li>
+                  <a className="menu__small has-roll" href={profile.linkedin} target="_blank" rel="noreferrer">
+                    <Roll text="LinkedIn" />
+                    <ArrowUpRight weight="bold" aria-hidden="true" />
+                  </a>
+                </li>
+                <li>
+                  <a className="menu__small has-roll" href={profile.github} target="_blank" rel="noreferrer">
+                    <Roll text="GitHub" />
+                    <ArrowUpRight weight="bold" aria-hidden="true" />
+                  </a>
+                </li>
+                <li>
+                  <a className="menu__small has-roll" href={profile.resume} download>
+                    <Roll text={t.nav.resume} />
+                    <DownloadSimple weight="bold" aria-hidden="true" />
+                  </a>
+                </li>
+              </ul>
             </div>
+            <div className="menu__reveal">
+              <p className="menu__label">{t.nav.language}</p>
+              <div className="lang-switch" role="group" aria-label={t.nav.language}>
+                <button type="button" aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>
+                  PT
+                </button>
+                <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
+                  EN
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <div className="menu__foot menu__reveal">
+            <span>
+              © {YEAR} {profile.name}
+            </span>
+            <span>{t.hero.based}</span>
           </div>
         </div>
       </div>
     </>
-  );
+  )
 }

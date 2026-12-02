@@ -1,0 +1,36 @@
+/*
+  Light, premium brutalism.
+  Brutal = scale and contrast of type, raw hairlines, nothing decorative.
+  Premium = space, one accent used rarely, motion with weight.
+  Shape rule: images and bento tiles 24px, every control is a pill or a circle.
+*/
+:root {
+  --bg: #eeeeec;
+  --surface: #e2e2df;
+  --ink: #0f0f0f;
+  --ink-soft: #1b1b1b;
+  --muted: #5d5d5a;
+  --muted-on-ink: #a3a39f;
+  --on-accent: #f7f7f5;
+  --accent: #3443e0;
+  /* the accent lifted for text and marks on ink, where #3443e0 would fall below 3:1 */
+  --accent-on-ink: #8f99ff;
+
+  --line: rgb(15 15 15 / 0.12);
+  --line-strong: rgb(15 15 15 / 0.24);
+  --line-on-ink: rgb(238 238 236 / 0.16);
+
+  --font: 'Geist Variable', 'Geist', 'Helvetica Neue', system-ui, sans-serif;
+  --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --radius: 24px;
+  --radius-sm: 14px;
+
+  --pad-x: clamp(20px, 4.2vw, 72px);
+  --col-gap: clamp(16px, 2vw, 32px);
+  --section-gap: clamp(128px, 17vw, 260px);
+  --max: 1760px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}

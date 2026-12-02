@@ -1,125 +1,162 @@
-import { useId, useRef, useState } from 'react';
-import { gsap, useGSAP, prefersReducedMotion } from '../lib/gsap';
-import { dictionaries, type Lang } from '../content/site';
-import Panel, { RV } from './Panel';
-import CompanyMark from './CompanyMark';
+import { useId, useRef, useState } from 'react'
+import { Plus } from '@phosphor-icons/react'
+import { companies, yearOf, type Company } from '../content/site'
+import { useLang } from '../lib/i18n'
+import { enter, gsap, ScrollTrigger, useGSAP, FINE_POINTER, MOTION_OK } from '../lib/gsap'
+import { RevealText } from './motion/RevealText'
 
-/**
- * A tab pattern rather than an accordion: expanding rows grew the panel past
- * the screen, which the fixed-height layout cannot allow. Selecting a company
- * swaps the detail in place, so the height never changes.
- */
-export default function Work({ lang }: { lang: Lang }) {
-  const c = dictionaries[lang].work;
-  const detail = useRef<HTMLDivElement>(null);
-  const [selected, setSelected] = useState(0);
-  /** Mobile has no room for list and detail at once, so it shows one at a time. */
-  const [showDetail, setShowDetail] = useState(false);
-  const baseId = useId();
-
-  const role = c.roles[selected];
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      gsap.fromTo(
-        '.wk-detail',
-        { autoAlpha: 0, y: 16 },
-        { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power3.out' },
-      );
-    },
-    { scope: detail, dependencies: [selected, lang], revertOnUpdate: false },
-  );
-
-  const pick = (i: number) => {
-    setSelected(i);
-    setShowDetail(true);
-  };
+function Row({
+  company,
+  index,
+  onHover,
+}: {
+  company: Company
+  index: number
+  onHover: (index: number | null) => void
+}) {
+  const { t } = useLang()
+  const w = t.work
+  const role = w.roles[company.slug]
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const period = `${yearOf(company.start)} / ${company.end ? yearOf(company.end) : w.now}`
 
   return (
-    <Panel id="trabalho" label={c.label} title={c.title} surface="canvas">
-      <div className="grid min-h-0 gap-[clamp(20px,4vw,64px)] sd:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
-        {/* ---- company list ---- */}
-        <ul
-          role="tablist"
-          aria-orientation="vertical"
-          className={`${showDetail ? 'hidden sd:block' : ''}`}
-        >
-          {c.roles.map((r, i) => (
-            <li key={r.company}>
-              <button
-                role="tab"
-                id={`${baseId}-tab-${i}`}
-                aria-selected={i === selected}
-                aria-controls={`${baseId}-panel`}
-                onClick={() => pick(i)}
-                className={`${RV} wk-tab group ${i === selected ? 'is-active' : ''}`}
-              >
-                <span className="wk-bar" aria-hidden="true" />
-                <CompanyMark company={r.company} logo={r.logo} initials={r.initials} />
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="t-body-strong block truncate">{r.company}</span>
-                  <span className="t-caption mt-[2px] block text-[color:var(--color-ink-48)]">
-                    {r.period}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+    <li className={`job ${open ? 'is-open' : ''}`} onPointerEnter={() => onHover(index)}>
+      <button
+        type="button"
+        className="job__row"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="job__company">
+          <img className="job__logo" src={company.logo} alt="" width={40} height={40} loading="lazy" />
+          {company.name}
+        </span>
+        <span className="job__role">{role.title}</span>
+        <span className="job__period">{period}</span>
+        <span className="job__toggle" aria-hidden="true">
+          <Plus weight="bold" />
+        </span>
+        <span className="sr-only">{open ? w.collapse : w.expand}</span>
+      </button>
 
-        {/* ---- detail ---- */}
-        <div
-          ref={detail}
-          role="tabpanel"
-          id={`${baseId}-panel`}
-          aria-labelledby={`${baseId}-tab-${selected}`}
-          className={`min-w-0 ${showDetail ? '' : 'hidden sd:block'}`}
-        >
-          <button
-            onClick={() => setShowDetail(false)}
-            className="link-swap t-eyebrow mb-1 text-[color:var(--color-ink-48)] sd:hidden"
-          >
-            <span>← {c.collapse}</span>
-            <span aria-hidden="true">← {c.collapse}</span>
-          </button>
-
-          <h3 className="wk-detail t-display-md">{role.title}</h3>
-          <p className="wk-detail t-caption mt-1 text-[color:var(--color-ink-48)]">
-            {role.company} · {role.period}
-          </p>
-
-          <p className="wk-detail t-lead mt-[clamp(8px,2vh,26px)] max-w-[46ch]">
-            {role.summary}
-          </p>
-
-          <ul className="mt-[clamp(8px,1.8vh,22px)] max-w-[62ch]">
+      <div
+        id={panelId}
+        className="job__panel"
+        inert={!open}
+        onTransitionEnd={(e) => {
+          if (e.propertyName === 'grid-template-rows') ScrollTrigger.refresh()
+        }}
+      >
+        <div className="job__panel-inner">
+          <p className="job__summary">{role.summary}</p>
+          <ul className="job__bullets">
             {role.bullets.map((b) => (
-              <li
-                key={b}
-                className="wk-detail t-body flex gap-3 py-[clamp(3px,0.8vh,9px)] text-[color:var(--color-ink-80)]"
-              >
-                <span className="text-[color:var(--color-action)]">—</span>
-                <span>{b}</span>
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+          <ul className="pills job__stack">
+            {company.stack.map((s) => (
+              <li key={s} className="pill">
+                {s}
               </li>
             ))}
           </ul>
+        </div>
+      </div>
+    </li>
+  )
+}
 
-          <div className="mt-[clamp(8px,1.8vh,22px)] flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="wk-detail t-eyebrow text-[color:var(--color-ink-48)]">
-              {c.stackLabel}
-            </span>
-            {role.stack.map((s) => (
-              <span
-                key={s}
-                className="wk-detail t-caption rounded-[var(--radius-sm)] border border-[color:var(--color-hairline)] px-3 py-1"
-              >
-                {s}
-              </span>
+export function Work() {
+  const { t } = useLang()
+  const w = t.work
+  const rootRef = useRef<HTMLElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const hoverRef = useRef<(i: number | null) => void>(() => {})
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+
+      mm.add(MOTION_OK, () => {
+        enter(
+          '.job',
+          { autoAlpha: 0, y: 40 },
+          { duration: 1.1, stagger: 0.08, scrollTrigger: { trigger: '.jobs', start: 'top 85%', once: true } },
+        )
+      })
+
+      /* A preview card trails the cursor across the list and slides to the hovered company. */
+      mm.add(`${FINE_POINTER} and ${MOTION_OK}`, () => {
+        const card = cardRef.current
+        const list = rootRef.current?.querySelector<HTMLElement>('.jobs')
+        if (!card || !list) return
+        const xTo = gsap.quickTo(card, 'x', { duration: 0.7, ease: 'power3.out' })
+        const yTo = gsap.quickTo(card, 'y', { duration: 0.7, ease: 'power3.out' })
+        const slides = card.querySelector<HTMLElement>('.preview__slides')
+
+        const move = (e: PointerEvent) => {
+          xTo(e.clientX)
+          yTo(e.clientY)
+        }
+        const enter = (e: PointerEvent) => {
+          gsap.set(card, { x: e.clientX, y: e.clientY })
+          gsap.to(card, { scale: 1, autoAlpha: 1, duration: 0.5, ease: 'power3.out', overwrite: 'auto' })
+        }
+        const leave = () => {
+          gsap.to(card, { scale: 0, autoAlpha: 0, duration: 0.4, ease: 'power3.in', overwrite: 'auto' })
+        }
+        hoverRef.current = (i) => {
+          if (i === null || !slides) return
+          gsap.to(slides, { yPercent: -100 * i, duration: 0.6, ease: 'expo.out', overwrite: true })
+        }
+
+        gsap.set(card, { scale: 0, autoAlpha: 0, xPercent: -50, yPercent: -50 })
+        list.addEventListener('pointermove', move)
+        list.addEventListener('pointerenter', enter)
+        list.addEventListener('pointerleave', leave)
+        return () => {
+          list.removeEventListener('pointermove', move)
+          list.removeEventListener('pointerenter', enter)
+          list.removeEventListener('pointerleave', leave)
+          hoverRef.current = () => {}
+        }
+      })
+    },
+    { scope: rootRef },
+  )
+
+  return (
+    <section ref={rootRef} id="trabalho" className="section work" aria-labelledby="work-title">
+      <RevealText as="h2" id="work-title" className="section-title">
+        {w.title}
+      </RevealText>
+
+      <div className="jobs-head" aria-hidden="true">
+        <span>{w.cols.company}</span>
+        <span>{w.cols.role}</span>
+        <span>{w.cols.period}</span>
+      </div>
+
+      <ul className="jobs">
+        {companies.map((c, i) => (
+          <Row key={c.slug} company={c} index={i} onHover={(idx) => hoverRef.current(idx)} />
+        ))}
+      </ul>
+
+      {/* The logo tile is the card: no frame around it, shown at its own square size. */}
+      <div ref={cardRef} className="preview" aria-hidden="true">
+        <div className="preview__window">
+          <div className="preview__slides">
+            {companies.map((c) => (
+              <img key={c.slug} className="preview__logo" src={c.logo} alt="" width={192} height={192} />
             ))}
           </div>
         </div>
       </div>
-    </Panel>
-  );
+    </section>
+  )
 }

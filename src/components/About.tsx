@@ -1,36 +1,30 @@
-import { dictionaries, type Lang } from '../content/site';
-import Panel, { RV } from './Panel';
+import { DownloadSimple } from '@phosphor-icons/react'
+import { profile } from '../content/site'
+import { useLang } from '../lib/i18n'
+import { ScrubWords } from './motion/ScrubWords'
+import { RevealText } from './motion/RevealText'
+import { Magnetic } from './motion/Magnetic'
 
-export default function About({ lang }: { lang: Lang }) {
-  const c = dictionaries[lang].about;
+export function About() {
+  const { t } = useLang()
+  const a = t.about
 
   return (
-    <Panel
-      id="sobre"
-      label={c.label}
-      title={c.lead}
-      surface="parchment"
-      foot={
-        <dl className="grid gap-x-[clamp(20px,3vw,48px)] gap-y-[clamp(8px,1.4vh,14px)] border-t border-black/10 pt-[clamp(12px,2vh,22px)] tp:grid-cols-2 sd:grid-cols-4">
-          {c.facts.map((f) => (
-            <div key={f.key} className={RV}>
-              <dt className="t-eyebrow text-[color:var(--color-ink-48)]">{f.key}</dt>
-              <dd className="t-caption-strong mt-1">{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-      }
-    >
-      <div className="max-w-[58ch]">
-        {c.body.map((paragraph) => (
-          <p
-            key={paragraph}
-            className={`${RV} t-body mb-[clamp(12px,2vh,20px)] text-[color:var(--color-ink-80)]`}
-          >
-            {paragraph}
-          </p>
-        ))}
+    <section id="sobre" className="section about" aria-labelledby="about-title">
+      <div className="about__top">
+        <ScrubWords as="h2" id="about-title" className="about__statement" text={a.statement} />
+        <div className="about__side">
+          <RevealText className="about__body">{a.body}</RevealText>
+          <Magnetic className="about__resume" strength={0.3}>
+            <a className="btn-round btn-round--ink" href={profile.resume} download>
+              <span data-magnetic-label className="btn-round__label">
+                <DownloadSimple weight="bold" aria-hidden="true" />
+                {a.resume}
+              </span>
+            </a>
+          </Magnetic>
+        </div>
       </div>
-    </Panel>
-  );
+    </section>
+  )
 }

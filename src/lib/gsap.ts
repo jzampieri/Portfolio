@@ -1,33 +1,60 @@
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
-import { Observer } from 'gsap/Observer';
-import { useGSAP } from '@gsap/react';
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { SplitText } from 'gsap/SplitText'
+import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
+import { useGSAP } from '@gsap/react'
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, Observer, useGSAP);
+gsap.registerPlugin(ScrollTrigger, SplitText, MotionPathPlugin, useGSAP)
 
-// One motion signature for the whole site.
-gsap.defaults({ duration: 0.9, ease: 'power3.out' });
+/** One curve family for the whole site: strong exponential out, never ease-in. */
+export const ease = {
+  out: 'expo.out',
+  inOut: 'expo.inOut',
+  soft: 'power3.out',
+} as const
 
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+gsap.defaults({ ease: ease.out, duration: 1 })
 
 /**
- * Reduced motion: drop the scroll trigger and jump the animation to its end
- * state. Seeking alone is not enough — a live ScrollTrigger would render the
- * timeline back to progress 0 on its next refresh.
+ * Dev only: `?motion=off` takes the reduced-motion path so screenshots show settled content.
+ * Production builds ignore the flag and follow the visitor's OS setting.
  */
-export function settleIfReduced(anim: gsap.core.Timeline | gsap.core.Tween) {
-  if (!prefersReducedMotion()) return false;
-  anim.scrollTrigger?.kill();
-  anim.progress(1);
-  return true;
+const forcedStill =
+  import.meta.env.DEV &&
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('motion') === 'off'
+
+export const REDUCED = forcedStill ? 'all' : '(prefers-reduced-motion: reduce)'
+export const MOTION_OK = forcedStill ? 'not all' : '(prefers-reduced-motion: no-preference)'
+/** Pointer effects (magnetism, cursor previews) only where there is a real cursor. */
+export const FINE_POINTER = '(hover: hover) and (pointer: fine)'
+
+/** Resting value for every property an entrance animates from. */
+const REST: Record<string, number> = {
+  autoAlpha: 1,
+  opacity: 1,
+  x: 0,
+  y: 0,
+  xPercent: 0,
+  yPercent: 0,
+  scale: 1,
+  rotation: 0,
+  '--line': 1,
 }
 
-export { gsap, ScrollTrigger, Observer, useGSAP };
-
-// Dev-only handle so animations can be inspected/stepped from the console.
-if (import.meta.env.DEV) {
-  (window as unknown as { __gsap?: typeof gsap }).__gsap = gsap;
+/**
+ * An entrance that always lands on the resting state. A plain `from()` reads its end values
+ * from the element, so a remount (StrictMode, HMR) can make it "end" on the previous start.
+ */
+export function enter(targets: gsap.TweenTarget, from: gsap.TweenVars, vars: gsap.TweenVars) {
+  const to: gsap.TweenVars = { ...vars }
+  Object.keys(from).forEach((key) => {
+    to[key] = REST[key] ?? 0
+  })
+  return gsap.fromTo(targets, from, to)
 }
+
+export const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia(REDUCED).matches
+
+export { gsap, ScrollTrigger, SplitText, useGSAP }

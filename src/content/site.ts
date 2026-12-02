@@ -1,285 +1,428 @@
-export type Lang = 'pt' | 'en';
+import {
+  siApachekafka,
+  siDjango,
+  siDocker,
+  siDotnet,
+  siFlask,
+  siGit,
+  siGithubactions,
+  siLaravel,
+  siMysql,
+  siN8n,
+  siNestjs,
+  siNodedotjs,
+  siOpenjdk,
+  siPostgresql,
+  siPython,
+  siReact,
+  siRedhatopenshift,
+  siTypescript,
+  siVuedotjs,
+  type SimpleIcon,
+} from 'simple-icons'
 
-export type Surface = 'canvas' | 'parchment' | 'dark' | 'dark-2' | 'dark-3' | 'void';
+export type Lang = 'pt' | 'en'
 
 /* ------------------------------------------------------------------ */
-/* Types                                                               */
-/* ------------------------------------------------------------------ */
-
-/** A measured result, split so the numeral can be counted up on scroll. */
-export interface Metric {
-  prefix?: string;
-  value: number;
-  decimals: number;
-  suffix: string;
-  label: string;
-  note: string;
-}
-
-export interface Role {
-  company: string;
-  /** 192×192 WebP under /logos. Falls back to `initials`. */
-  logo?: string;
-  initials: string;
-  title: string;
-  period: string;
-  summary: string;
-  bullets: string[];
-  stack: string[];
-}
-
-export interface StackGroup {
-  title: string;
-  note: string;
-  items: string[];
-}
-
-export interface Certification {
-  name: string;
-  issuer: string;
-}
-
-export interface Fact {
-  key: string;
-  value: string;
-}
-
+/* Language-independent facts                                          */
 /* ------------------------------------------------------------------ */
 
 export const profile = {
+  name: 'Julio Zampieri',
   firstName: 'Julio',
   lastName: 'Zampieri',
-  fullName: 'Julio Zampieri',
   email: 'contact.zampieri@gmail.com',
   phone: '+55 (11) 99129-2785',
   phoneHref: 'tel:+5511991292785',
-  location: 'São Paulo, SP — Brasil',
   github: 'https://github.com/jzampieri',
-  linkedin: 'https://www.linkedin.com/in/julio-cesar-zampieri',
+  githubUser: 'jzampieri',
+  linkedin: 'https://www.linkedin.com/in/julio-cesar-zampieri-3257b6267/',
   resume: '/curriculum.zampieri.pdf',
-  year: new Date().getFullYear(),
-} as const;
+  careerStart: 2024,
+} as const
 
-/* ------------------------------------------------------------------ */
+export type CompanySlug = 'amdocs' | 'keeta' | 'rede-decisao' | 'cg-contadores'
 
-interface Dictionary {
-  nav: {
-    sections: { id: string; label: string }[];
-    resume: string;
-    menu: string;
-    close: string;
-    reach: string;
-  };
-  hero: { title: string; role: string; current: string; scroll: string };
-  about: { label: string; lead: string; body: string[]; facts: Fact[] };
-  numbers: { label: string; title: string; items: Metric[] };
-  work: {
-    label: string;
-    title: string;
-    stackLabel: string;
-    expand: string;
-    collapse: string;
-    roles: Role[];
-  };
-  stack: { label: string; title: string; groups: StackGroup[] };
-  education: {
-    label: string;
-    title: string;
-    degree: { course: string; school: string; period: string; note: string };
-    certificationsTitle: string;
-    certifications: Certification[];
-  };
-  contact: {
-    label: string;
-    title: string;
-    body: string;
-    links: { label: string; href: string; external?: boolean; download?: boolean }[];
-  };
-  footer: { rights: string; built: string; backToTop: string };
-  preloader: { label: string };
+export interface Company {
+  slug: CompanySlug
+  name: string
+  logo: string
+  /** YYYY-MM */
+  start: string
+  /** YYYY-MM, or null while current */
+  end: string | null
+  stack: string[]
 }
 
+/** Newest first. */
+export const companies: Company[] = [
+  {
+    slug: 'amdocs',
+    name: 'Amdocs',
+    logo: '/logos/amdocs.webp',
+    start: '2026-05',
+    end: null,
+    stack: ['Java', 'Data Vault', 'OpenShift', 'Scrum'],
+  },
+  {
+    slug: 'keeta',
+    name: 'Keeta',
+    logo: '/logos/keeta.webp',
+    start: '2025-12',
+    end: '2026-05',
+    stack: ['C# / .NET', 'AWS', 'REST', 'SOAP', 'OpenDelivery'],
+  },
+  {
+    slug: 'rede-decisao',
+    name: 'Rede Decisão',
+    logo: '/logos/rede-decisao.webp',
+    start: '2025-04',
+    end: '2025-12',
+    stack: ['Laravel', 'Vue.js', 'Docker', 'AWS', 'Python', 'MySQL'],
+  },
+  {
+    slug: 'cg-contadores',
+    name: 'CG Contadores',
+    logo: '/logos/cg-contadores.webp',
+    start: '2024-04',
+    end: '2025-04',
+    stack: ['Python', 'Django', 'React', 'PostgreSQL', 'CI/CD', 'C# / .NET'],
+  },
+]
+
+export const companyName = (slug: CompanySlug) => companies.find((c) => c.slug === slug)?.name ?? slug
+
+export const yearOf = (ym: string) => ym.slice(0, 4)
+
+/* ------------------------------------------------------------------ */
+/* Tools: where each one actually ran, so the stack can prove itself.  */
 /* ------------------------------------------------------------------ */
 
-const pt: Dictionary = {
+export interface Tool {
+  label: string | Record<Lang, string>
+  icon?: SimpleIcon
+  /** Companies where it ran in production; empty means side projects and study. 'all' for every job. */
+  usedAt: CompanySlug[] | 'all'
+}
+
+export const toolRows: Tool[][] = [
+  [
+    { label: 'C# / .NET', icon: siDotnet, usedAt: ['keeta', 'cg-contadores'] },
+    { label: 'Java', icon: siOpenjdk, usedAt: ['amdocs'] },
+    { label: 'Python', icon: siPython, usedAt: ['rede-decisao', 'cg-contadores'] },
+    { label: 'Laravel', icon: siLaravel, usedAt: ['rede-decisao'] },
+    { label: 'Django', icon: siDjango, usedAt: ['cg-contadores'] },
+    { label: 'Node.js', icon: siNodedotjs, usedAt: [] },
+    { label: 'NestJS', icon: siNestjs, usedAt: [] },
+  ],
+  [
+    { label: { pt: 'Microsserviços', en: 'Microservices' }, usedAt: ['keeta'] },
+    { label: 'Kafka', icon: siApachekafka, usedAt: [] },
+    { label: 'REST', usedAt: ['keeta'] },
+    { label: 'SOAP', usedAt: ['keeta'] },
+    { label: 'OpenDelivery', usedAt: ['keeta'] },
+    { label: 'AWS', usedAt: ['keeta', 'rede-decisao'] },
+    { label: 'Docker', icon: siDocker, usedAt: ['rede-decisao'] },
+    { label: 'OpenShift', icon: siRedhatopenshift, usedAt: ['amdocs'] },
+    { label: 'CI/CD', icon: siGithubactions, usedAt: ['cg-contadores'] },
+    { label: 'Git', icon: siGit, usedAt: 'all' },
+  ],
+  [
+    { label: 'PostgreSQL', icon: siPostgresql, usedAt: ['cg-contadores'] },
+    { label: 'MySQL', icon: siMysql, usedAt: ['rede-decisao'] },
+    { label: 'SQL Server', usedAt: [] },
+    { label: 'Data Vault', usedAt: ['amdocs'] },
+    { label: 'React', icon: siReact, usedAt: ['cg-contadores'] },
+    { label: 'Vue.js', icon: siVuedotjs, usedAt: ['rede-decisao'] },
+    { label: 'TypeScript', icon: siTypescript, usedAt: [] },
+    { label: 'n8n', icon: siN8n, usedAt: [] },
+    { label: 'Flask', icon: siFlask, usedAt: [] },
+    { label: { pt: 'Agentes de IA', en: 'AI agents' }, usedAt: ['rede-decisao'] },
+  ],
+]
+
+export const toolLabel = (tool: Tool, lang: Lang) =>
+  typeof tool.label === 'string' ? tool.label : tool.label[lang]
+
+/** Places on the reach map; coordinates are precomputed in world-map.json. */
+export type PlaceId = 'saoPaulo' | 'beijing' | 'santiago' | 'santoDomingo'
+
+/* ------------------------------------------------------------------ */
+/* Dictionaries                                                         */
+/* ------------------------------------------------------------------ */
+
+export interface Metric {
+  id: string
+  prefix?: string
+  value: number
+  decimals: number
+  suffix: string
+  label: string
+  note: string
+  company: string
+}
+
+export interface Role {
+  title: string
+  summary: string
+  bullets: string[]
+}
+
+export interface Dictionary {
+  locale: string
+  meta: { title: string; description: string }
+  skip: string
   nav: {
-    sections: [
+    home: string
+    links: { id: string; label: string }[]
+    resume: string
+    langSwitch: string
+    langSwitchAria: string
+    menu: string
+    close: string
+    socials: string
+    contact: string
+    language: string
+  }
+  hero: {
+    lead: string
+    objects: string[]
+    sub: string
+    role: string
+    now: string
+    based: string
+    cta: string
+  }
+  about: {
+    statement: string
+    body: string
+    resume: string
+  }
+  reach: {
+    title: string
+    places: Record<PlaceId, { name: string; tag: string }>
+    steps: { title: string; text: string }[]
+  }
+  results: {
+    title: string
+    was: string
+    items: Metric[]
+    companies: { label: string }
+    current: { label: string; value: string; note: string }
+    github: { label: string; loading: string; error: string }
+  }
+  work: {
+    title: string
+    cols: { company: string; role: string; period: string }
+    now: string
+    expand: string
+    collapse: string
+    roles: Record<CompanySlug, Role>
+  }
+  stack: {
+    title: string
+    intro: string
+    usedAt: string
+    study: string
+    everywhere: string
+  }
+  education: {
+    title: string
+    degree: { course: string; school: string; from: string; to: string; status: string }
+    languages: { name: string; level: string; note?: string }[]
+    certsTitle: string
+    certifications: { name: string; issuer: string }[]
+  }
+  contact: {
+    titleStart: string
+    titleEnd: string
+    body: string
+    cta: string
+    copy: string
+    copied: string
+    phone: string
+  }
+  footer: { rights: string; top: string; nav: string; socials: string; files: string; local: string }
+}
+
+const pt: Dictionary = {
+  locale: 'pt-BR',
+  meta: {
+    title: 'Julio Zampieri | Engenheiro de Software Back-end',
+    description:
+      'Engenheiro de software back-end em São Paulo. C#/.NET, Java e integrações para delivery, dívidas, telecom e folha de pagamento.',
+  },
+  skip: 'Pular para o conteúdo',
+  nav: {
+    home: 'Início',
+    links: [
       { id: 'sobre', label: 'Sobre' },
-      { id: 'numeros', label: 'Resultados' },
+      { id: 'resultados', label: 'Resultados' },
       { id: 'trabalho', label: 'Trabalho' },
-      { id: 'stack', label: 'Stack' },
-      { id: 'formacao', label: 'Formação' },
       { id: 'contato', label: 'Contato' },
     ],
     resume: 'Currículo',
+    langSwitch: 'EN',
+    langSwitchAria: 'Ver em inglês',
     menu: 'Menu',
     close: 'Fechar',
-    reach: 'FALE COMIGO',
+    socials: 'Redes',
+    contact: 'Contato',
+    language: 'Idioma',
   },
   hero: {
-    title: 'Engenheiro de Software',
-    role: 'Back-end · C#/.NET · Sistemas distribuídos',
-    current: 'Hoje na Amdocs, engenharia core para a região CALA',
-    scroll: 'Role',
+    lead: 'Escrevo o back-end por trás de',
+    objects: ['pedidos de delivery.', 'renegociação de dívidas.', 'operadoras de telecom.', 'folhas de pagamento.'],
+    sub: 'C#/.NET e Java, microsserviços e AWS. Hoje na Amdocs, nos sistemas de operadoras do Chile e da República Dominicana.',
+    role: 'Engenheiro de Software Back-end',
+    now: 'Hoje na Amdocs',
+    based: 'São Paulo, BR',
+    cta: 'Fale comigo',
   },
   about: {
-    label: 'SOBRE',
-    lead: 'Comecei arrumando folha de pagamento num ERP contábil. Hoje escrevo integração que atravessa fuso horário, idioma e operadora de telecom.',
-    body: [
-      'Trabalho em back-end C#/.NET com microsserviços, Kafka e AWS. Os sistemas que construo movem dinheiro, pedido e chamada. Coisa que ninguém pode perder no meio do caminho.',
-      'Aprendi uma coisa nesses quatro anos: ninguém lembra do código bonito. Todo mundo lembra do dia em que o sistema caiu.',
-    ],
-    facts: [
-      { key: 'Cargo', value: 'Engenheiro de Software · Amdocs' },
-      { key: 'Base', value: 'São Paulo, SP · presencial flexível' },
-      { key: 'Idiomas', value: 'Português nativo · Inglês C1' },
-      { key: 'Formação', value: 'Eng. de Software · FIAP, dez/2026' },
+    statement:
+      'Comecei no back-end de uma folha de pagamento, onde um centavo errado já é problema. Depois vieram dívidas, delivery e telecom. Mudou o domínio, não a regra: o dado chega inteiro do outro lado.',
+    body: 'Gosto de problema de integração: dois sistemas que não nasceram para conversar e precisam conversar amanhã. Na Keeta, isso foi ligar parceiros brasileiros ao time da Meituan na China, em inglês.',
+    resume: 'Currículo',
+  },
+  reach: {
+    title: 'Até onde o dado viaja',
+    places: {
+      saoPaulo: { name: 'São Paulo', tag: 'base' },
+      beijing: { name: 'Pequim', tag: 'Keeta e Meituan' },
+      santiago: { name: 'Santiago', tag: 'Amdocs' },
+      santoDomingo: { name: 'Santo Domingo', tag: 'Amdocs' },
+    },
+    steps: [
+      {
+        title: 'São Paulo',
+        text: 'A base. Folha de pagamento na CG Contadores, renegociação de dívidas na Rede Decisão, delivery na Keeta.',
+      },
+      {
+        title: 'China',
+        text: 'Na Keeta, ligando parceiros brasileiros ao time da Meituan do outro lado do mundo, em inglês.',
+      },
+      {
+        title: 'Chile e República Dominicana',
+        text: 'Na Amdocs, sistemas críticos de operadoras de telecom da região CALA.',
+      },
+      {
+        title: '4 países, 2 idiomas',
+        text: 'E uma regra em todos eles: o dado chega inteiro do outro lado.',
+      },
     ],
   },
-  numbers: {
-    label: 'RESULTADOS',
+  results: {
     title: 'O que deu para medir',
+    was: 'era 8%',
     items: [
       {
-        prefix: '8% → ',
+        id: 'default',
         value: 3.6,
         decimals: 1,
         suffix: '%',
-        label: 'Inadimplência',
-        note: 'Plataforma de negociação de dívidas · Rede Decisão',
+        label: 'de inadimplência',
+        note: 'Parametrização flexível de pagamento numa plataforma de negociação de dívidas.',
+        company: 'Rede Decisão',
       },
       {
+        id: 'stability',
         value: 100,
-        decimals: 2,
+        decimals: 0,
         suffix: '%',
-        label: 'Estabilidade das conexões pós implementação de microsserviços',
-        note: 'Integrações REST/SOAP do OpenDelivery · Keeta',
+        label: 'de estabilidade das conexões',
+        note: 'Integrações REST/SOAP do OpenDelivery depois da migração para microsserviços.',
+        company: 'Keeta',
       },
       {
+        id: 'onboarding',
         prefix: '−',
         value: 27,
         decimals: 0,
         suffix: '%',
-        label: 'Tempo de onboarding técnico',
-        note: 'Padronização de APIs e documentação · Keeta',
+        label: 'no tempo de onboarding técnico',
+        note: 'Fluxos de dados e documentação de API padronizados para os parceiros.',
+        company: 'Keeta',
       },
     ],
+    companies: { label: 'empresas desde 2024' },
+    current: {
+      label: 'Agora',
+      value: 'Amdocs',
+      note: 'Engenharia core para a região CALA, com sistemas de operadoras na República Dominicana e no Chile.',
+    },
+    github: {
+      label: 'repositórios públicos no GitHub',
+      loading: 'Consultando o GitHub',
+      error: 'Ver repositórios no GitHub',
+    },
   },
   work: {
-    label: 'TRABALHO',
-    title: 'Por onde passei...',
-    stackLabel: 'STACK',
-    expand: 'Detalhes',
+    title: 'Quatro empresas, quatro domínios',
+    cols: { company: 'Empresa', role: 'Cargo', period: 'Período' },
+    now: 'hoje',
+    expand: 'Ver detalhes',
     collapse: 'Fechar',
-    roles: [
-      {
-        company: 'Amdocs',
-        logo: '/logos/amdocs.webp',
-        initials: 'AM',
+    roles: {
+      amdocs: {
         title: 'Engenheiro de Software Pleno',
-        period: '05/2026 — hoje',
-        summary:
-          'Engenharia core para a região CALA, sustentando sistemas críticos de operadoras na República Dominicana e no Chile.',
+        summary: 'Telecom. Engenharia core para a região CALA, em sistemas críticos de operadoras na República Dominicana e no Chile.',
         bullets: [
           'Serviços de back-end e integrações em Java, com design patterns de nível enterprise.',
-          'Modelagem de dados com Data Vault, garantindo rastreabilidade e consistência histórica.',
+          'Modelagem de dados com Data Vault, para rastrear cada mudança sem perder histórico.',
           'Deploy e orquestração de aplicações cloud-native em Red Hat OpenShift.',
         ],
-        stack: ['Java', 'Data Vault', 'OpenShift', 'Scrum'],
       },
-      {
-        company: 'Keeta Delivery Brasil',
-        logo: '/logos/keeta.webp',
-        initials: 'KE',
+      keeta: {
         title: 'Analista Sênior de Integração de APIs',
-        period: '12/2025 — 05/2026',
-        summary:
-          'Technical Integration Manager do OpenDelivery Brasil durante o lançamento da Keeta (Meituan) no país.',
+        summary: 'Delivery. Technical Integration Manager do OpenDelivery Brasil no lançamento da Keeta (Meituan) no país.',
         bullets: [
           'Liguei os parceiros locais ao time global, negociando em inglês com stakeholders na China.',
           'Padronizei fluxos de dados e documentação de API: 27% a menos de tempo de onboarding.',
-          'Debugging de integrações REST/SOAP em C#/.NET sobre AWS, com 99,98% de estabilidade.',
+          'Debugging de integrações REST/SOAP em C#/.NET sobre AWS, com 100% de estabilidade das conexões.',
         ],
-        stack: ['C# / .NET', 'AWS', 'REST', 'SOAP', 'OpenDelivery'],
       },
-      {
-        company: 'Rede Decisão',
-        logo: '/logos/rede-decisao.webp',
-        initials: 'RD',
+      'rede-decisao': {
         title: 'Engenheiro de Software Pleno',
-        period: '04/2025 — 12/2025',
-        summary:
-          'Plataforma de negociação de dívidas e o sistema que centralizou a operação de todas as unidades da rede.',
+        summary: 'Educação e cobrança. A plataforma de negociação de dívidas e o sistema que centralizou todas as unidades da rede.',
         bullets: [
           'Parametrização flexível de pagamento derrubou a inadimplência de 8% para 3,6%.',
           'Ciclo completo em Laravel e Vue.js, com cuidado extra na segurança das transações.',
           'Automações em Python e agentes de IA por disciplina para as ferramentas pedagógicas.',
         ],
-        stack: ['Laravel', 'Vue.js', 'Docker', 'AWS', 'Python', 'MySQL'],
       },
-      {
-        company: 'CG Contadores',
-        logo: '/logos/cg-contadores.webp',
-        initials: 'CG',
+      'cg-contadores': {
         title: 'Engenheiro de Software Júnior',
-        period: '04/2024 — 04/2025',
-        summary:
-          'ERP financeiro de gestão de colaboradores, lidando com dados sensíveis de RH e folha de pagamento.',
+        summary: 'Contabilidade. ERP de gestão de colaboradores, com dados sensíveis de RH e folha de pagamento.',
         bullets: [
           'Ciclo completo em Python (Django) e React, com padrão estrito de segurança.',
           'Otimização de queries em PostgreSQL para destravar os relatórios financeiros.',
-          'CI/CD automatizado no lugar de deploy manual, e interfaces mobile em React Native.',
+          'CI/CD automatizado no lugar do deploy manual, e interfaces mobile em React Native.',
         ],
-        stack: ['Python', 'Django', 'React', 'PostgreSQL', 'CI/CD', 'C# / .NET'],
       },
-    ],
+    },
   },
   stack: {
-    label: 'STACK',
-    title: 'O que eu uso todo dia',
-    groups: [
-      {
-        title: 'Back-end',
-        note: 'Clean Architecture, SOLID e design patterns em APIs REST/SOAP para integração B2B.',
-        items: ['C# / .NET Core', 'Java', 'Node.js', 'NestJS', 'Laravel', 'Django'],
-      },
-      {
-        title: 'Sistemas distribuídos',
-        note: 'Serviços desacoplados e integração assíncrona de alta disponibilidade entre domínios.',
-        items: ['Apache Kafka', 'Microsserviços', 'REST', 'SOAP', 'OpenDelivery'],
-      },
-      {
-        title: 'Cloud e DevOps',
-        note: 'Ambientes escaláveis, orquestração de containers e entrega contínua.',
-        items: ['AWS', 'Docker', 'Red Hat OpenShift', 'CI/CD', 'Git'],
-      },
-      {
-        title: 'Dados',
-        note: 'Modelagem e otimização de query em ambiente transacional de alto volume.',
-        items: ['PostgreSQL', 'SQL Server', 'MySQL', 'Data Vault'],
-      },
-      {
-        title: 'Front-end',
-        note: 'Interface reativa ligada aos back-ends que eu mesmo escrevo.',
-        items: ['React', 'Vue.js', 'TypeScript', 'React Native', 'Tailwind'],
-      },
-      {
-        title: 'Automação e IA',
-        note: 'Fluxo de automação e agentes para regra de negócio repetitiva.',
-        items: ['Python', 'n8n', 'Flask', 'Agentes de IA'],
-      },
-    ],
+    title: 'Caixa de ferramentas',
+    intro: 'Passe o mouse numa ferramenta para ver onde ela já rodou em produção.',
+    usedAt: 'Em produção na',
+    study: 'Projetos e estudo',
+    everywhere: 'Em todas as empresas',
   },
   education: {
-    label: 'FORMAÇÃO',
-    title: 'Ainda estudando',
+    title: 'Formação e idiomas',
     degree: {
-      course: 'Bacharelado em Engenharia de Software',
+      course: 'Bacharel em Engenharia de Software',
       school: 'FIAP',
-      period: '2023 — 2026',
-      note: 'Formo em dezembro de 2026',
+      from: '2023',
+      to: '2026',
+      status: 'Formado',
     },
-    certificationsTitle: 'CERTIFICAÇÕES',
+    languages: [
+      { name: 'Português', level: 'Nativo' },
+      { name: 'English', level: 'C1', note: 'Negociei integrações em inglês com o time da Meituan, na China.' },
+    ],
+    certsTitle: 'Certificações',
     certifications: [
       { name: 'Desenvolvimento .NET', issuer: 'FIAP' },
       { name: 'C#: criando sua primeira aplicação', issuer: 'FIAP' },
@@ -287,211 +430,209 @@ const pt: Dictionary = {
       { name: 'Data Driven Decision', issuer: 'FIAP' },
       { name: 'Data Visualization', issuer: 'FIAP' },
       { name: 'Python', issuer: 'FIAP' },
-      { name: 'Fundamentos de IA Generativa', issuer: 'Bootcamp Universia' },
+      { name: 'Fundamentos de IA Generativa', issuer: 'Universia' },
       { name: 'Python para Data Science', issuer: 'Alura' },
       { name: 'Django: templates e boas práticas', issuer: 'Alura' },
       { name: 'Linguagem C', issuer: 'Alura' },
     ],
   },
   contact: {
-    label: 'CONTATO',
-    title: 'Vamos conversar',
-    body: 'Aberto a conversa sobre back-end, integração e sistemas distribuídos.',
-    links: [
-      { label: 'GitHub', href: profile.github, external: true },
-      { label: 'LinkedIn', href: profile.linkedin, external: true },
-      { label: 'Currículo em PDF', href: profile.resume, download: true },
-    ],
+    titleStart: 'Tem uma integração',
+    titleEnd: 'difícil?',
+    body: 'Conta o problema. Respondo em português ou em inglês.',
+    cta: 'Fale comigo',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    phone: 'Telefone',
   },
   footer: {
-    rights: 'Todos os direitos reservados.',
-    built: 'Feito por Julio Zampieri',
-    backToTop: 'Topo',
+    rights: 'Julio Zampieri',
+    top: 'Topo',
+    nav: 'Navegação',
+    socials: 'Redes',
+    files: 'Arquivos',
+    local: 'Agora em São Paulo',
   },
-  preloader: { label: 'CARREGANDO' },
-};
-
-/* ------------------------------------------------------------------ */
+}
 
 const en: Dictionary = {
+  locale: 'en',
+  meta: {
+    title: 'Julio Zampieri | Back-end Software Engineer',
+    description:
+      'Back-end software engineer in São Paulo. C#/.NET, Java and integrations for delivery, debt, telecom and payroll.',
+  },
+  skip: 'Skip to content',
   nav: {
-    sections: [
+    home: 'Home',
+    links: [
       { id: 'sobre', label: 'About' },
-      { id: 'numeros', label: 'Results' },
+      { id: 'resultados', label: 'Results' },
       { id: 'trabalho', label: 'Work' },
-      { id: 'stack', label: 'Stack' },
-      { id: 'formacao', label: 'Education' },
       { id: 'contato', label: 'Contact' },
     ],
     resume: 'Resume',
+    langSwitch: 'PT',
+    langSwitchAria: 'Ver em português',
     menu: 'Menu',
     close: 'Close',
-    reach: 'GET IN TOUCH',
+    socials: 'Socials',
+    contact: 'Contact',
+    language: 'Language',
   },
   hero: {
-    title: 'Software Engineer',
-    role: 'Back-end · C#/.NET · Distributed systems',
-    current: 'Currently at Amdocs, core engineering for the CALA region',
-    scroll: 'Scroll',
+    lead: 'I write the back-end behind',
+    objects: ['delivery orders.', 'debt renegotiation.', 'telecom carriers.', 'payroll.'],
+    sub: 'C#/.NET and Java, microservices and AWS. Now at Amdocs, on carrier systems in Chile and the Dominican Republic.',
+    role: 'Back-end Software Engineer',
+    now: 'Now at Amdocs',
+    based: 'São Paulo, BR',
+    cta: 'Get in touch',
   },
   about: {
-    label: 'ABOUT',
-    lead: 'I started fixing payroll in an accounting ERP. Today I write integrations that cross time zones, languages and telecom carriers.',
-    body: [
-      'I work on back-end C#/.NET with microservices, Kafka and AWS. The systems I build move money, orders and calls. Things nobody can afford to lose on the way.',
-      'One thing these four years taught me: nobody remembers the elegant code. Everybody remembers the day the system went down.',
-    ],
-    facts: [
-      { key: 'Role', value: 'Software Engineer · Amdocs' },
-      { key: 'Based in', value: 'São Paulo, Brazil · flexible on-site' },
-      { key: 'Languages', value: 'Portuguese native · English C1' },
-      { key: 'Studying', value: 'Software Eng. · FIAP, Dec 2026' },
+    statement:
+      'I started on the back-end of a payroll system, where one wrong cent is already a problem. Then came debt, delivery and telecom. The domain changed, the rule did not: the data arrives whole on the other side.',
+    body: 'I like integration problems: two systems that were never meant to talk and need to talk by tomorrow. At Keeta, that meant connecting Brazilian partners to Meituan’s team in China, in English.',
+    resume: 'Resume',
+  },
+  reach: {
+    title: 'How far the data travels',
+    places: {
+      saoPaulo: { name: 'São Paulo', tag: 'home base' },
+      beijing: { name: 'Beijing', tag: 'Keeta and Meituan' },
+      santiago: { name: 'Santiago', tag: 'Amdocs' },
+      santoDomingo: { name: 'Santo Domingo', tag: 'Amdocs' },
+    },
+    steps: [
+      {
+        title: 'São Paulo',
+        text: 'Home base. Payroll at CG Contadores, debt renegotiation at Rede Decisão, delivery at Keeta.',
+      },
+      {
+        title: 'China',
+        text: 'At Keeta, connecting Brazilian partners to Meituan’s team on the other side of the world, in English.',
+      },
+      {
+        title: 'Chile and the Dominican Republic',
+        text: 'At Amdocs, critical telecom carrier systems across the CALA region.',
+      },
+      {
+        title: '4 countries, 2 languages',
+        text: 'And one rule in all of them: the data arrives whole on the other side.',
+      },
     ],
   },
-  numbers: {
-    label: 'RESULTS',
+  results: {
     title: 'What could be measured',
+    was: 'was 8%',
     items: [
       {
-        prefix: '8% → ',
+        id: 'default',
         value: 3.6,
         decimals: 1,
         suffix: '%',
-        label: 'Default rate',
-        note: 'Debt negotiation platform · Rede Decisão',
+        label: 'default rate',
+        note: 'Flexible payment parameterisation on a debt negotiation platform.',
+        company: 'Rede Decisão',
       },
       {
-        value: 99.98,
-        decimals: 2,
+        id: 'stability',
+        value: 100,
+        decimals: 0,
         suffix: '%',
-        label: 'Connection stability',
-        note: 'OpenDelivery REST/SOAP integrations · Keeta',
+        label: 'connection stability',
+        note: 'OpenDelivery REST/SOAP integrations after the move to microservices.',
+        company: 'Keeta',
       },
       {
+        id: 'onboarding',
         prefix: '−',
         value: 27,
         decimals: 0,
         suffix: '%',
-        label: 'Technical onboarding time',
-        note: 'API and documentation standardisation · Keeta',
+        label: 'technical onboarding time',
+        note: 'Standardised data flows and API documentation for partners.',
+        company: 'Keeta',
       },
     ],
+    companies: { label: 'companies since 2024' },
+    current: {
+      label: 'Now',
+      value: 'Amdocs',
+      note: 'Core engineering for the CALA region, on carrier systems in the Dominican Republic and Chile.',
+    },
+    github: {
+      label: 'public repositories on GitHub',
+      loading: 'Asking GitHub',
+      error: 'See repositories on GitHub',
+    },
   },
   work: {
-    label: 'WORK',
-    title: 'Four companies in four years',
-    stackLabel: 'STACK',
-    expand: 'Details',
+    title: 'Four companies, four domains',
+    cols: { company: 'Company', role: 'Role', period: 'Period' },
+    now: 'now',
+    expand: 'Show details',
     collapse: 'Close',
-    roles: [
-      {
-        company: 'Amdocs',
-        logo: '/logos/amdocs.webp',
-        initials: 'AM',
+    roles: {
+      amdocs: {
         title: 'Software Engineer',
-        period: '05/2026 — now',
-        summary:
-          'Core engineering for the CALA region, sustaining critical carrier systems in the Dominican Republic and Chile.',
+        summary: 'Telecom. Core engineering for the CALA region, on critical carrier systems in the Dominican Republic and Chile.',
         bullets: [
           'Back-end services and integrations in Java with enterprise-grade design patterns.',
-          'Data modelling with Data Vault for historical traceability and consistency.',
+          'Data modelling with Data Vault, so every change is traceable without losing history.',
           'Deployment and orchestration of cloud-native apps on Red Hat OpenShift.',
         ],
-        stack: ['Java', 'Data Vault', 'OpenShift', 'Scrum'],
       },
-      {
-        company: 'Keeta Delivery Brasil',
-        logo: '/logos/keeta.webp',
-        initials: 'KE',
+      keeta: {
         title: 'Senior API Integration Analyst',
-        period: '12/2025 — 05/2026',
-        summary:
-          'Technical Integration Manager for OpenDelivery Brazil during the Keeta (Meituan) launch in the country.',
+        summary: 'Delivery. Technical Integration Manager for OpenDelivery Brazil during the Keeta (Meituan) launch in the country.',
         bullets: [
           'Connected local partners to the global team, negotiating in English with stakeholders in China.',
           'Standardised data flows and API docs: 27% less technical onboarding time.',
-          'Debugged REST/SOAP integrations in C#/.NET on AWS, reaching 99.98% stability.',
+          'Debugged REST/SOAP integrations in C#/.NET on AWS, reaching 100% connection stability.',
         ],
-        stack: ['C# / .NET', 'AWS', 'REST', 'SOAP', 'OpenDelivery'],
       },
-      {
-        company: 'Rede Decisão',
-        logo: '/logos/rede-decisao.webp',
-        initials: 'RD',
-        title: 'Software Engineer (Mid-level)',
-        period: '04/2025 — 12/2025',
-        summary:
-          'Debt negotiation platform, plus the system that centralised the operation of every unit in the network.',
+      'rede-decisao': {
+        title: 'Software Engineer',
+        summary: 'Education and collections. The debt negotiation platform and the system that centralised every unit in the network.',
         bullets: [
           'Flexible payment parameterisation cut the default rate from 8% to 3.6%.',
           'Full cycle in Laravel and Vue.js, with extra care on transaction security.',
           'Python automation and per-subject AI agents for the teaching tools.',
         ],
-        stack: ['Laravel', 'Vue.js', 'Docker', 'AWS', 'Python', 'MySQL'],
       },
-      {
-        company: 'CG Contadores',
-        logo: '/logos/cg-contadores.webp',
-        initials: 'CG',
+      'cg-contadores': {
         title: 'Junior Software Engineer',
-        period: '04/2024 — 04/2025',
-        summary:
-          'Financial ERP for workforce management, handling sensitive HR and payroll data.',
+        summary: 'Accounting. A workforce ERP handling sensitive HR and payroll data.',
         bullets: [
           'Full cycle in Python (Django) and React under strict security standards.',
-          'PostgreSQL query tuning to unblock the financial reporting modules.',
-          'Automated CI/CD replacing manual deploys, plus mobile interfaces in React Native.',
+          'PostgreSQL query tuning to unblock the financial reports.',
+          'Automated CI/CD instead of manual deploys, plus mobile interfaces in React Native.',
         ],
-        stack: ['Python', 'Django', 'React', 'PostgreSQL', 'CI/CD', 'C# / .NET'],
       },
-    ],
+    },
   },
   stack: {
-    label: 'STACK',
-    title: 'What I use every day',
-    groups: [
-      {
-        title: 'Back-end',
-        note: 'Clean Architecture, SOLID and design patterns across REST/SOAP APIs for B2B integration.',
-        items: ['C# / .NET Core', 'Java', 'Node.js', 'NestJS', 'Laravel', 'Django'],
-      },
-      {
-        title: 'Distributed systems',
-        note: 'Decoupled services and high-availability asynchronous integration across domains.',
-        items: ['Apache Kafka', 'Microservices', 'REST', 'SOAP', 'OpenDelivery'],
-      },
-      {
-        title: 'Cloud and DevOps',
-        note: 'Scalable environments, container orchestration and continuous delivery.',
-        items: ['AWS', 'Docker', 'Red Hat OpenShift', 'CI/CD', 'Git'],
-      },
-      {
-        title: 'Data',
-        note: 'Modelling and query tuning in high-volume transactional environments.',
-        items: ['PostgreSQL', 'SQL Server', 'MySQL', 'Data Vault'],
-      },
-      {
-        title: 'Front-end',
-        note: 'Reactive interfaces wired to the back-ends I write myself.',
-        items: ['React', 'Vue.js', 'TypeScript', 'React Native', 'Tailwind'],
-      },
-      {
-        title: 'Automation and AI',
-        note: 'Automation flows and agents for repetitive business rules.',
-        items: ['Python', 'n8n', 'Flask', 'AI agents'],
-      },
-    ],
+    title: 'Toolbox',
+    intro: 'Hover a tool to see where it has run in production.',
+    usedAt: 'In production at',
+    study: 'Side projects and study',
+    everywhere: 'At every company',
   },
   education: {
-    label: 'EDUCATION',
-    title: 'Still studying',
+    title: 'Education and languages',
     degree: {
       course: 'Bachelor of Software Engineering',
       school: 'FIAP',
-      period: '2023 — 2026',
-      note: 'Graduating December 2026',
+      from: '2023',
+      to: '2026',
+      status: 'Graduated',
     },
-    certificationsTitle: 'CERTIFICATIONS',
+    languages: [
+      { name: 'Português', level: 'Native' },
+      { name: 'English', level: 'C1', note: 'Negotiated integrations in English with Meituan’s team in China.' },
+    ],
+    certsTitle: 'Certifications',
     certifications: [
       { name: '.NET Development', issuer: 'FIAP' },
       { name: 'C#: building your first application', issuer: 'FIAP' },
@@ -499,30 +640,29 @@ const en: Dictionary = {
       { name: 'Data Driven Decision', issuer: 'FIAP' },
       { name: 'Data Visualization', issuer: 'FIAP' },
       { name: 'Python', issuer: 'FIAP' },
-      { name: 'Generative AI Fundamentals', issuer: 'Bootcamp Universia' },
+      { name: 'Generative AI Fundamentals', issuer: 'Universia' },
       { name: 'Python for Data Science', issuer: 'Alura' },
       { name: 'Django: templates and best practices', issuer: 'Alura' },
       { name: 'C Language', issuer: 'Alura' },
     ],
   },
   contact: {
-    label: 'CONTACT',
-    title: 'Let us talk',
-    body: 'Open to conversations about back-end, integration and distributed systems.',
-    links: [
-      { label: 'GitHub', href: profile.github, external: true },
-      { label: 'LinkedIn', href: profile.linkedin, external: true },
-      { label: 'Resume (PDF)', href: profile.resume, download: true },
-    ],
+    titleStart: 'Got a',
+    titleEnd: 'hard integration?',
+    body: 'Tell me about it. I reply in Portuguese or English.',
+    cta: 'Get in touch',
+    copy: 'Copy',
+    copied: 'Copied',
+    phone: 'Phone',
   },
   footer: {
-    rights: 'All rights reserved.',
-    built: 'Built by Julio Zampieri',
-    backToTop: 'Top',
+    rights: 'Julio Zampieri',
+    top: 'Top',
+    nav: 'Navigation',
+    socials: 'Socials',
+    files: 'Files',
+    local: 'Now in São Paulo',
   },
-  preloader: { label: 'LOADING' },
-};
+}
 
-export const dictionaries: Record<Lang, Dictionary> = { pt, en };
-
-export type { Dictionary };
+export const dictionaries: Record<Lang, Dictionary> = { pt, en }
