@@ -1,30 +1,32 @@
-# Julio Zampieri — Portfolio
+# React + TypeScript + Vite
 
-Portfolio pessoal em estética **bitmap 1-bit** (Mac clássico): React 19 + Vite, motion em GSAP (ScrollTrigger, SplitText, DrawSVG, MotionPath), scroll com Lenis e fontes Geist Pixel / Geist Mono.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-- Arquitetura, cenas e sistema de motion: [`Docs/architecture.md`](Docs/architecture.md)
+Currently, two official plugins are available:
 
-## Rodando
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-```bash
-npm install
-npm run dev
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the Oxlint configuration
+
+If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
 ```
 
-`npm run build` gera o site estático em `dist/`. `npm run lint` roda o oxlint.
-
-## Onde mexer
-
-| O quê | Onde |
-|---|---|
-| Textos (PT/EN), cases, métricas | `src/content/pt.js`, `src/content/en.js` |
-| Empresas, datas, diagrama da cena Sistema | `src/content/profile.js` |
-| Ícones e cursores (pixel art) | `src/components/ui/pixels.js` |
-| Tinta, papel, pontilhados, tipo | `src/styles/tokens.css` |
-| Tempos de animação | `src/motion/tokens.js` |
-| Zoom rects, dither, digitação | `src/motion/pixel.js` |
-| Transição de página | `src/motion/transition.jsx` |
-
-## Deploy
-
-SPA com fallback para `index.html`: `vercel.json` (Vercel) e `public/_redirects` (Netlify) já estão configurados.
+See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.

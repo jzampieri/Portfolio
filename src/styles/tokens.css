@@ -1,45 +1,36 @@
-/* 1-bit design tokens. Two colours only; every "grey" is a dither pattern. */
+/*
+  Light, premium brutalism.
+  Brutal = scale and contrast of type, raw hairlines, nothing decorative.
+  Premium = space, one accent used rarely, motion with weight.
+  Shape rule: images and bento tiles 24px, every control is a pill or a circle.
+*/
 :root {
-  --ink: #000000;
-  --paper: #ffffff;
+  --bg: #eeeeec;
+  --surface: #e2e2df;
+  --ink: #0f0f0f;
+  --ink-soft: #1b1b1b;
+  --muted: #5d5d5a;
+  --muted-on-ink: #a3a39f;
+  --on-accent: #f7f7f5;
+  --accent: #3443e0;
+  /* the accent lifted for text and marks on ink, where #3443e0 would fall below 3:1 */
+  --accent-on-ink: #8f99ff;
 
-  /* Dither patterns (ink on paper). Swapped automatically in inverted mode. */
-  --dither-50: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 2px 2px;
-  --dither-25: conic-gradient(at 1px 1px, var(--paper) 75%, var(--ink) 0) 0 0 / 2px 2px;
-  --dither-6: conic-gradient(at 1px 1px, var(--paper) 75%, var(--ink) 0) 0 0 / 4px 4px;
-  --stripes: repeating-linear-gradient(var(--ink) 0 1px, transparent 1px 2px);
+  --line: rgb(15 15 15 / 0.12);
+  --line-strong: rgb(15 15 15 / 0.24);
+  --line-on-ink: rgb(238 238 236 / 0.16);
 
-  /* Type */
-  --font-pixel: 'Geist Pixel Variable', 'Geist Mono Variable', ui-monospace, monospace;
-  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --font: 'Geist Variable', 'Geist', 'Helvetica Neue', system-ui, sans-serif;
+  --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
 
-  --fs-display: clamp(2.75rem, 7.5vw, 6.5rem);
-  --fs-h1: clamp(2rem, 4.2vw, 3.25rem);
-  --fs-h2: clamp(1.5rem, 2.6vw, 2rem);
-  --fs-h3: 1.25rem;
-  --fs-lead: clamp(1.125rem, 1.6vw, 1.3125rem);
-  --fs-body: 0.9375rem;
-  --fs-sm: 0.8125rem;
-  --fs-ui: 0.875rem;
-  --fs-micro: 0.6875rem;
+  --radius: 24px;
+  --radius-sm: 14px;
 
-  /* Geometry — integer pixels only, so every edge stays crisp. */
-  --line: 1px;
-  --shadow: 2px 2px 0 var(--ink);
-  --r-btn: 7px;
-  --menubar-h: 30px;
-  --titlebar-h: 22px;
+  --pad-x: clamp(20px, 4.2vw, 72px);
+  --col-gap: clamp(16px, 2vw, 32px);
+  --section-gap: clamp(128px, 17vw, 260px);
+  --max: 1760px;
 
-  --gutter: clamp(16px, 4vw, 48px);
-  --section-y: clamp(72px, 10vw, 140px);
-  --container: 1120px;
-
-  /* Motion — stepped, never smooth: the screen redraws, it does not glide. */
-  --step-fast: 120ms;
-}
-
-/* Inverse video: the classic 1-bit "dark mode". */
-:root[data-invert='true'] {
-  --ink: #ffffff;
-  --paper: #000000;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
