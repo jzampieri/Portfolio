@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, GithubLogo } from '@phosphor-icons/react'
 import { companies, profile } from '../content/site'
 import { useLang } from '../lib/i18n'
-import { enter, gsap, useGSAP, MOTION_OK } from '../lib/gsap'
+import { gsap, useGSAP, FINE_POINTER, MOTION_OK } from '../lib/gsap'
 import { Counter } from './motion/Counter'
 import { RevealText } from './motion/RevealText'
 
@@ -52,16 +52,61 @@ export function Results() {
 
   useGSAP(
     () => {
-      gsap.matchMedia().add(MOTION_OK, () => {
-        enter(
+      const mm = gsap.matchMedia()
+
+      mm.add(MOTION_OK, () => {
+        // Tiles are uncovered from the bottom edge up, as if a mask were being lifted off each one.
+        gsap.fromTo(
           '.tile',
-          { autoAlpha: 0, y: 60, scale: 0.97 },
+          { clipPath: 'inset(100% 0% 0% 0% round 24px)', y: 60 },
           {
-            duration: 1.2,
-            stagger: { each: 0.08, from: 'start' },
+            clipPath: 'inset(0% 0% 0% 0% round 24px)',
+            y: 0,
+            duration: 1.3,
+            ease: 'expo.out',
+            stagger: 0.08,
+            clearProps: 'clipPath',
             scrollTrigger: { trigger: '.bento', start: 'top 82%', once: true },
           },
         )
+
+        // The fall from 8% to 3.6%, drawn: the line descends while the figure counts down.
+        const slope = gsap.timeline({ scrollTrigger: { trigger: '.tile--lead', start: 'top 80%', once: true } })
+        slope
+          .fromTo('.slope__start', { scale: 0, transformOrigin: 'center' }, { scale: 1, duration: 0.5, ease: 'back.out(2)' }, 0.3)
+          .fromTo('.slope__line', { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 1.6, ease: 'expo.inOut' }, 0.4)
+          .fromTo('.slope__end', { scale: 0, transformOrigin: 'center' }, { scale: 1, duration: 0.6, ease: 'back.out(2.4)' }, 1.7)
+          .fromTo('.slope__tag', { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.15 }, 0.5)
+      })
+
+      /* Tiles lean toward the cursor, and a soft light follows it across the surface. */
+      mm.add(`${FINE_POINTER} and ${MOTION_OK}`, () => {
+        const tiles = gsap.utils.toArray<HTMLElement>('.tile')
+        const off = tiles.map((tile) => {
+          gsap.set(tile, { transformPerspective: 1100 })
+          const rx = gsap.quickTo(tile, 'rotationX', { duration: 0.7, ease: 'power3.out' })
+          const ry = gsap.quickTo(tile, 'rotationY', { duration: 0.7, ease: 'power3.out' })
+          const move = (e: PointerEvent) => {
+            const r = tile.getBoundingClientRect()
+            const px = (e.clientX - r.left) / r.width
+            const py = (e.clientY - r.top) / r.height
+            ry((px - 0.5) * 7)
+            rx(-(py - 0.5) * 7)
+            tile.style.setProperty('--mx', `${px * 100}%`)
+            tile.style.setProperty('--my', `${py * 100}%`)
+          }
+          const leave = () => {
+            rx(0)
+            ry(0)
+          }
+          tile.addEventListener('pointermove', move)
+          tile.addEventListener('pointerleave', leave)
+          return () => {
+            tile.removeEventListener('pointermove', move)
+            tile.removeEventListener('pointerleave', leave)
+          }
+        })
+        return () => off.forEach((fn) => fn())
       })
     },
     { scope: rootRef },
@@ -76,9 +121,20 @@ export function Results() {
       <div className="bento">
         <article className="tile tile--ink tile--lead">
           <p className="tile__company">{lead.company}</p>
+          <svg className="slope" viewBox="0 0 260 130" aria-hidden="true">
+            <line className="slope__axis" x1="14" y1="118" x2="246" y2="118" />
+            <path className="slope__line" d="M20 22 C 120 22, 140 72, 238 72" pathLength={100} />
+            <circle className="slope__start" cx="20" cy="22" r="5" />
+            <circle className="slope__end" cx="238" cy="72" r="7" />
+            <text className="slope__tag" x="20" y="10">8%</text>
+            <text className="slope__tag slope__tag--end" x="238" y="100" textAnchor="end">
+              {lead.value.toLocaleString(t.locale)}%
+            </text>
+          </svg>
           <div className="tile__figure-block">
             <Counter
               className="tile__figure tile__figure--xl"
+              from={8}
               value={lead.value}
               decimals={lead.decimals}
               suffix={lead.suffix}
@@ -143,6 +199,7 @@ export function Results() {
 
         <a
           className="tile tile--ink tile--f"
+          data-cursor="GitHub"
           href={profile.github}
           target="_blank"
           rel="noreferrer"

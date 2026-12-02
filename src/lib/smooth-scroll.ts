@@ -22,7 +22,16 @@ export function initSmoothScroll() {
   }
 }
 
-/** Hold the page still (preloader, open menu) and release it again. */
+/** Put the page at an exact position with no easing (used behind the language curtain). */
+export function jumpTo(y: number) {
+  if (lenis) {
+    // Lenis caches the scroll limit; after a remount it can still hold the empty page's height
+    lenis.resize()
+    lenis.scrollTo(y, { immediate: true, force: true })
+  } else window.scrollTo(0, y)
+}
+
+/** Hold the page still (loader, open menu) and release it again. */
 export function setScrollLocked(locked: boolean) {
   document.documentElement.classList.toggle('is-locked', locked)
   if (locked) lenis?.stop()

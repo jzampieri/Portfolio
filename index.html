@@ -6,21 +6,223 @@
     <title>Julio Zampieri | Engenheiro de Software Back-end</title>
     <meta
       name="description"
-      content="Engenheiro de software back-end em São Paulo. C#/.NET, Java, Kafka e integrações que movem pedido, dinheiro e chamada."
+      content="Engenheiro de software back-end em São Paulo. C#/.NET, Java e integrações para delivery, dívidas, telecom e folha de pagamento."
     />
-    <meta name="theme-color" content="#141414" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#eeeeec" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://zampieridev.vercel.app/" />
 
+    <!-- The latin cuts of both faces arrive before any script runs, so the first paint is already in Geist. -->
+    <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Link previews (LinkedIn, WhatsApp, Slack): absolute URLs are required by most crawlers. -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Julio Zampieri" />
+    <meta property="og:url" content="https://zampieridev.vercel.app/" />
     <meta property="og:title" content="Julio Zampieri | Engenheiro de Software Back-end" />
     <meta
       property="og:description"
-      content="C#/.NET, Java, Kafka e integrações que movem pedido, dinheiro e chamada."
+      content="Escrevo o back-end por trás de pedidos de delivery, renegociação de dívidas, operadoras de telecom e folhas de pagamento."
     />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://zampieridev.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Julio Zampieri, engenheiro de software back-end" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://zampieridev.vercel.app/og.png" />
+    <!--
+      The loader lives in the page itself, not in the app: it is on screen from the first paint, on every
+      load, while the bundle downloads and the page is built underneath. Its motion is CSS transforms only,
+      which the compositor runs even while the main thread is busy, so it never stutters.
+    -->
+    <style>
+      @font-face {
+        font-family: 'Geist Variable';
+        font-style: normal;
+        font-display: swap;
+        font-weight: 100 900;
+        src: url('/fonts/geist-latin-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0000-00FF, U+2000-206F;
+      }
+      @font-face {
+        font-family: 'Geist Mono Variable';
+        font-style: normal;
+        font-display: swap;
+        font-weight: 100 900;
+        src: url('/fonts/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0000-00FF, U+2000-206F;
+      }
+      html { background: #eeeeec; scrollbar-gutter: stable; }
+      html.is-loading { overflow: hidden; }
+      .ld {
+        --cols: 12;
+        --size: calc(100vw / var(--cols));
+        --pad: clamp(20px, 4.2vw, 72px);
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        overflow: hidden;
+        color: #eeeeec;
+        font-family: 'Geist Variable', 'Helvetica Neue', system-ui, sans-serif;
+      }
+      @media (max-width: 1099px) { .ld { --cols: 8; } }
+      @media (max-width: 599px) { .ld { --cols: 5; } }
+      .ld__tile {
+        position: absolute;
+        left: calc(var(--c) * var(--size));
+        top: calc(var(--r) * var(--size));
+        /* one pixel of overlap so neighbours never show a seam of page between them */
+        width: calc(var(--size) + 1px);
+        height: calc(var(--size) + 1px);
+        background: #0f0f0f;
+        /* a hairline inside each square: the block reads as built from them */
+        box-shadow: inset 0 0 0 0.5px rgb(238 238 236 / 0.07);
+        animation: ld-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) var(--d) both;
+      }
+      .ld.is-leaving .ld__tile { animation: ld-out 0.62s cubic-bezier(0.76, 0, 0.24, 1) var(--o) both; }
+      @keyframes ld-in { from { transform: scale(0); } to { transform: scale(1); } }
+      @keyframes ld-out { from { transform: scale(1); } to { transform: scale(0); } }
+      .ld__name,
+      .ld__count {
+        position: absolute;
+        bottom: var(--pad);
+        z-index: 1;
+        margin: 0;
+        overflow: hidden;
+      }
+      .ld__name {
+        left: var(--pad);
+        font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
+        font-weight: 500;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+      .ld__count {
+        right: var(--pad);
+        font-family: 'Geist Mono Variable', ui-monospace, monospace;
+        font-size: clamp(4.5rem, 2rem + 9vw, 11rem);
+        font-weight: 380;
+        line-height: 0.86;
+        letter-spacing: -0.05em;
+        font-variant-numeric: tabular-nums;
+      }
+      .ld__name > span,
+      .ld__count > span {
+        display: inline-block;
+        animation: ld-rise 0.9s cubic-bezier(0.23, 1, 0.32, 1) 0.3s both;
+      }
+      .ld.is-leaving .ld__name > span,
+      .ld.is-leaving .ld__count > span { animation: ld-lift 0.45s cubic-bezier(0.7, 0, 0.84, 0) both; }
+      @keyframes ld-rise { from { transform: translateY(110%); } }
+      @keyframes ld-lift { to { transform: translateY(-110%); } }
+      /* reduced motion: one solid block that fades */
+      .ld--still .ld__tile,
+      .ld--still .ld__name > span,
+      .ld--still .ld__count > span { animation: none !important; }
+      .ld--still { transition: opacity 0.35s ease; }
+      .ld--still.is-leaving { opacity: 0; }
+    </style>
   </head>
   <body>
+    <div class="ld" id="ld" aria-hidden="true">
+      <div class="ld__tiles"></div>
+      <p class="ld__name"><span>Julio Zampieri</span></p>
+      <p class="ld__count"><span>000</span></p>
+    </div>
+    <script>
+      // Builds the block of squares, counts up while the app loads, and takes the squares away once
+      // the app says the page is built (window.__loader.ready) and everything else has arrived.
+      ;(function () {
+        var doc = document
+        var root = doc.documentElement
+        var el = doc.getElementById('ld')
+        if (!el) return
+        root.classList.add('is-loading')
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+        scrollTo(0, 0)
+
+        var still = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]motion=off\b/.test(location.search)
+        var seen = false
+        try {
+          seen = sessionStorage.getItem('jz-loaded') === '1'
+          sessionStorage.setItem('jz-loaded', '1')
+        } catch (e) {}
+        if (still) el.classList.add('ld--still')
+
+        var cols = innerWidth < 600 ? 5 : innerWidth < 1100 ? 8 : 12
+        var rows = Math.ceil(innerHeight / (innerWidth / cols)) + 1
+        var build = seen ? 0.3 : 0.5
+        var html = ''
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var x = c / Math.max(1, cols - 1)
+            var y = Math.min(1, r / Math.max(1, rows - 2))
+            // squares gather from the bottom-left corner, and leave toward the bottom-right
+            var dIn = (x * 0.6 + (1 - y) * 0.4) * build
+            var dOut = 0.12 + (x * 0.62 + y * 0.38) * 0.5 + Math.random() * 0.05
+            html += '<i class="ld__tile" style="--c:' + c + ';--r:' + r + ';--d:' + dIn.toFixed(3) + 's;--o:' + dOut.toFixed(3) + 's"></i>'
+          }
+        }
+        el.firstElementChild.innerHTML = html
+
+        var count = el.querySelector('.ld__count > span')
+        var t0 = performance.now()
+        var minTime = seen ? 650 : 1500
+        var appReady = false
+        var readyAt = 0
+        var loaded = doc.readyState === 'complete'
+        var shown = 0
+        var gone = false
+        addEventListener('load', function () {
+          loaded = true
+        })
+        window.__loader = {
+          ready: function () {
+            if (appReady) return
+            appReady = true
+            readyAt = performance.now()
+          },
+        }
+        // never hold the page hostage: if the app never reports in, leave anyway
+        setTimeout(function () {
+          window.__loader.ready()
+        }, 9000)
+
+        function leave() {
+          gone = true
+          el.classList.add('is-leaving')
+          setTimeout(function () {
+            window.__loaderGone = true
+            dispatchEvent(new Event('loader:leave'))
+          }, still ? 0 : 260)
+          setTimeout(function () {
+            root.classList.remove('is-loading')
+            el.remove()
+          }, still ? 400 : 1400)
+        }
+
+        function tick(now) {
+          var t = now - t0
+          // creeps toward 80 on its own, jumps ahead once the app is built, and only reaches 100 when
+          // the page is built, everything has arrived and the squares have had time to form
+          var target = 80 * (1 - Math.exp(-t / 1100))
+          if (appReady) target = Math.max(target, 92)
+          var done = appReady && (loaded || now - readyAt > 2500) && t > minTime
+          if (done) target = 100
+          shown += (target - shown) * (done ? 0.22 : 0.08)
+          if (target - shown < 0.4) shown = target
+          count.textContent = ('00' + Math.floor(shown)).slice(-3)
+          if (done && shown >= 100) return leave()
+          if (!gone) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

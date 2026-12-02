@@ -30,23 +30,46 @@ export function WeightName({ text, as: Tag = 'p', id, className }: Props) {
         const chars = gsap.utils.toArray<HTMLElement>('.wn__ch', name)
         const setters = chars.map((c) => gsap.quickTo(c, '--w', { duration: 0.55, ease: 'power3.out' }))
 
-        const move = (e: PointerEvent) => {
-          const box = name.getBoundingClientRect()
-          const dy = Math.max(0, Math.abs(e.clientY - (box.top + box.height / 2)) - box.height / 2)
-          chars.forEach((c, i) => {
+        /*
+          Letter centres are measured once per hover (and again after a scroll), never per move: reading
+          layout right after a weight change forces the whole page to lay out again, on every move.
+        */
+        let box: DOMRect | null = null
+        let centres: number[] = []
+        const measure = () => {
+          box = name.getBoundingClientRect()
+          centres = chars.map((c) => {
             const r = c.getBoundingClientRect()
-            const d = Math.hypot(e.clientX - (r.left + r.width / 2), dy)
-            const pull = gsap.utils.clamp(0, 1, 1 - d / REACH)
+            return r.left + r.width / 2
+          })
+        }
+        const forget = () => {
+          box = null
+        }
+
+        const move = (e: PointerEvent) => {
+          if (!box) measure()
+          const b = box!
+          const dy = Math.max(0, Math.abs(e.clientY - (b.top + b.height / 2)) - b.height / 2)
+          centres.forEach((x, i) => {
+            const pull = gsap.utils.clamp(0, 1, 1 - Math.hypot(e.clientX - x, dy) / REACH)
             setters[i](WEIGHT_MIN + (WEIGHT_MAX - WEIGHT_MIN) * pull * pull)
           })
         }
-        const leave = () => setters.forEach((set) => set(WEIGHT_REST))
+        const leave = () => {
+          forget()
+          setters.forEach((set) => set(WEIGHT_REST))
+        }
 
         field.addEventListener('pointermove', move)
         field.addEventListener('pointerleave', leave)
+        window.addEventListener('scroll', forget, { passive: true })
+        window.addEventListener('resize', forget)
         return () => {
           field.removeEventListener('pointermove', move)
           field.removeEventListener('pointerleave', leave)
+          window.removeEventListener('scroll', forget)
+          window.removeEventListener('resize', forget)
         }
       })
     },

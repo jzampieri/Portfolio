@@ -6,7 +6,8 @@ import { introReady } from '../lib/intro'
 import { scrollToId } from '../lib/smooth-scroll'
 import { Magnetic } from './motion/Magnetic'
 import { Words } from './motion/Words'
-import { WeightName, WEIGHT_REST } from './motion/WeightName'
+import { WeightName } from './motion/WeightName'
+import { DotField } from './motion/DotField'
 
 let entrancePlayed = false
 
@@ -33,13 +34,13 @@ export function Hero() {
             .fromTo(next, { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: ease.inOut }, '<')
         })
 
-        /* Entrance, held until the preloader curtain has lifted. Explicit end values throughout. */
+        /* Entrance, held until the loader's squares start to leave. Explicit end values throughout. */
         const lead = SplitText.create('.hero__lead', { type: 'lines', mask: 'lines', linesClass: 'reveal-line' })
         const chars = gsap.utils.toArray<HTMLElement>('.hero__name .wn__ch')
         const intro = gsap.timeline({ paused: true, defaults: { ease: ease.out }, onComplete: () => loop.play() })
         intro
+          // transforms only: animating the variable weight of type this large re-lays out the page every frame
           .fromTo(chars, { yPercent: 105 }, { yPercent: 0, duration: 1.4, stagger: 0.035 }, 0)
-          .fromTo(chars, { '--w': 860 }, { '--w': WEIGHT_REST, duration: 1.6, stagger: 0.035, ease: 'power3.out' }, 0.2)
           .fromTo(lead.lines, { yPercent: 110 }, { yPercent: 0, duration: 1.2, stagger: 0.08 }, 0.15)
           .to(objects[0], { yPercent: 0, duration: 1.2 }, 0.4)
           .fromTo('.hero__sub, .hero__cta', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.1 }, 0.6)
@@ -80,6 +81,7 @@ export function Hero() {
 
   return (
     <section ref={rootRef} id="top" className="hero" aria-labelledby="hero-title" data-weight-field>
+      <DotField />
       <div className="hero__top">
         <div className="hero__statement">
           <p className="sr-only">

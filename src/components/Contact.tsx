@@ -3,7 +3,7 @@ import { ArrowUp, ArrowUpRight, Check, DownloadSimple } from '@phosphor-icons/re
 import { profile } from '../content/site'
 import { useLang } from '../lib/i18n'
 import { useCopy } from '../lib/use-copy'
-import { enter, gsap, useGSAP, FINE_POINTER, MOTION_OK } from '../lib/gsap'
+import { enter, gsap, useGSAP, MOTION_OK } from '../lib/gsap'
 import { scrollToId } from '../lib/smooth-scroll'
 import { RevealText } from './motion/RevealText'
 import { Magnetic } from './motion/Magnetic'
@@ -37,7 +37,6 @@ export function Contact() {
   const f = t.footer
   const { copied, copy } = useCopy(2400)
   const rootRef = useRef<HTMLElement>(null)
-  const pillRef = useRef<HTMLSpanElement>(null)
 
   useGSAP(
     () => {
@@ -88,33 +87,6 @@ export function Contact() {
           },
         )
       })
-
-      /* Over the address, a small pill follows the cursor and says what a click does. */
-      mm.add(`${FINE_POINTER} and ${MOTION_OK}`, () => {
-        const pill = pillRef.current
-        const mail = rootRef.current?.querySelector<HTMLElement>('.contact__mail')
-        if (!pill || !mail) return
-        const xTo = gsap.quickTo(pill, 'x', { duration: 0.5, ease: 'power3.out' })
-        const yTo = gsap.quickTo(pill, 'y', { duration: 0.5, ease: 'power3.out' })
-        gsap.set(pill, { xPercent: -50, yPercent: -50, scale: 0, autoAlpha: 0 })
-        const move = (e: PointerEvent) => {
-          xTo(e.clientX)
-          yTo(e.clientY)
-        }
-        const enter = (e: PointerEvent) => {
-          gsap.set(pill, { x: e.clientX, y: e.clientY })
-          gsap.to(pill, { scale: 1, autoAlpha: 1, duration: 0.45, ease: 'back.out(1.8)', overwrite: 'auto' })
-        }
-        const leave = () => gsap.to(pill, { scale: 0, autoAlpha: 0, duration: 0.3, ease: 'power3.in', overwrite: 'auto' })
-        mail.addEventListener('pointermove', move)
-        mail.addEventListener('pointerenter', enter)
-        mail.addEventListener('pointerleave', leave)
-        return () => {
-          mail.removeEventListener('pointermove', move)
-          mail.removeEventListener('pointerenter', enter)
-          mail.removeEventListener('pointerleave', leave)
-        }
-      })
     },
     { scope: rootRef },
   )
@@ -126,7 +98,7 @@ export function Contact() {
 
   return (
     <section ref={rootRef} id="contato" className="contact" aria-labelledby="contact-title">
-      <div className="contact__panel">
+      <div className="contact__panel" data-cursor-dark>
         <div className="contact__inner">
           <RevealText as="h2" id="contact-title" className="contact__title">
             {c.titleStart} <em className="contact__accent">{c.titleEnd}</em>
@@ -136,6 +108,7 @@ export function Contact() {
           <button
             type="button"
             className={`contact__mail has-roll ${copied ? 'is-copied' : ''}`}
+            data-cursor={copied ? c.copied : c.copy}
             onClick={() => copy(profile.email)}
             aria-label={`${c.copy}: ${profile.email}`}
           >
@@ -259,10 +232,6 @@ export function Contact() {
           <WeightName className="footer__name" text={profile.name} />
         </footer>
       </div>
-
-      <span ref={pillRef} className="copy-pill" aria-hidden="true">
-        {copied ? c.copied : c.copy}
-      </span>
     </section>
   )
 }

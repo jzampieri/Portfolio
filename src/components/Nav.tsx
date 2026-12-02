@@ -37,6 +37,11 @@ export function Nav() {
   useGSAP(() => {
     gsap.set(fabRef.current, { scale: 0, autoAlpha: 0 })
     gsap.set(overlayRef.current, { autoAlpha: 0 })
+    gsap.fromTo(
+      '.fab__progress',
+      { strokeDashoffset: 100 },
+      { strokeDashoffset: 0, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3, refreshPriority: -1 } },
+    )
     ScrollTrigger.create({
       refreshPriority: -1,
       start: () => window.innerHeight * 0.5,
@@ -226,6 +231,11 @@ export function Nav() {
             aria-label={open ? t.nav.close : t.nav.menu}
             onClick={() => openFrom(fabButtonRef.current)}
           >
+            {/* how much of the page has been read: a hairline track inside the edge, filled clockwise from the top */}
+            <svg className="fab__ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle className="fab__track" cx="50" cy="50" r="45" />
+              <circle className="fab__progress" cx="50" cy="50" r="45" pathLength={100} transform="rotate(-90 50 50)" />
+            </svg>
             <span className="fab__icon" data-magnetic-label aria-hidden="true">
               <span className="fab__line" />
               <span className="fab__line" />
