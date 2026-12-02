@@ -6,6 +6,10 @@ import { useGSAP } from '@gsap/react'
 
 gsap.registerPlugin(ScrollTrigger, SplitText, MotionPathPlugin, useGSAP)
 
+// The app measures every trigger itself once the window has loaded (App.tsx); ScrollTrigger's own
+// refresh on load would be a second full pass right as the loader leaves.
+ScrollTrigger.config({ autoRefreshEvents: 'visibilitychange,DOMContentLoaded,resize' })
+
 /** One curve family for the whole site: strong exponential out, never ease-in. */
 export const ease = {
   out: 'expo.out',

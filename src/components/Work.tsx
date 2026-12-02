@@ -19,10 +19,26 @@ function Row({
   const role = w.roles[company.slug]
   const [open, setOpen] = useState(false)
   const panelId = useId()
+  const itemRef = useRef<HTMLLIElement>(null)
+
+  // Opening a company: the summary, each bullet and the stack arrive one after another.
+  useGSAP(
+    () => {
+      if (!open) return
+      gsap.matchMedia().add(MOTION_OK, () => {
+        gsap.fromTo(
+          '.job__summary, .job__bullets li, .job__stack .pill',
+          { autoAlpha: 0, y: 22 },
+          { autoAlpha: 1, y: 0, duration: 0.8, ease: 'expo.out', stagger: 0.045, delay: 0.12 },
+        )
+      })
+    },
+    { scope: itemRef, dependencies: [open], revertOnUpdate: true },
+  )
   const period = `${yearOf(company.start)} / ${company.end ? yearOf(company.end) : w.now}`
 
   return (
-    <li className={`job ${open ? 'is-open' : ''}`} onPointerEnter={() => onHover(index)}>
+    <li ref={itemRef} className={`job ${open ? 'is-open' : ''}`} onPointerEnter={() => onHover(index)}>
       <button
         type="button"
         className="job__row"
@@ -30,6 +46,7 @@ function Row({
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
+        <span className="job__fill" aria-hidden="true" />
         <span className="job__company">
           <img className="job__logo" src={company.logo} alt="" width={40} height={40} loading="lazy" />
           {company.name}
@@ -109,6 +126,34 @@ export function Work() {
         const leave = () => {
           gsap.to(card, { scale: 0, autoAlpha: 0, duration: 0.4, ease: 'power3.in', overwrite: 'auto' })
         }
+        /* Each row fills with ink from the edge the cursor came in through, and drains out the edge it leaves by. */
+        const rows = gsap.utils.toArray<HTMLElement>('.job__row')
+        const edge = (row: HTMLElement, y: number) => {
+          const r = row.getBoundingClientRect()
+          return y < r.top + r.height / 2 ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)'
+        }
+        const fills = rows.map((row) => {
+          const fill = row.querySelector<HTMLElement>('.job__fill')
+          const on = (e: PointerEvent) => {
+            row.classList.add('is-filled')
+            gsap.fromTo(
+              fill,
+              { clipPath: edge(row, e.clientY) },
+              { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.55, ease: 'expo.out', overwrite: true },
+            )
+          }
+          const off = (e: PointerEvent) => {
+            row.classList.remove('is-filled')
+            gsap.to(fill, { clipPath: edge(row, e.clientY), duration: 0.45, ease: 'expo.out', overwrite: true })
+          }
+          row.addEventListener('pointerenter', on)
+          row.addEventListener('pointerleave', off)
+          return () => {
+            row.removeEventListener('pointerenter', on)
+            row.removeEventListener('pointerleave', off)
+          }
+        })
+
         hoverRef.current = (i) => {
           if (i === null || !slides) return
           gsap.to(slides, { yPercent: -100 * i, duration: 0.6, ease: 'expo.out', overwrite: true })
@@ -122,6 +167,7 @@ export function Work() {
           list.removeEventListener('pointermove', move)
           list.removeEventListener('pointerenter', enter)
           list.removeEventListener('pointerleave', leave)
+          fills.forEach((fn) => fn())
           hoverRef.current = () => {}
         }
       })

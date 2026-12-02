@@ -3,6 +3,8 @@ import { gsap, ScrollTrigger, useGSAP, MOTION_OK } from '../../lib/gsap'
 
 interface Props {
   value: number
+  /** Where the count starts; a value that fell (8 -> 3.6) counts down. */
+  from?: number
   decimals?: number
   prefix?: string
   suffix?: string
@@ -10,8 +12,8 @@ interface Props {
   className?: string
 }
 
-/** Counts up once when it scrolls into view; the final value is in the markup from the start. */
-export function Counter({ value, decimals = 0, prefix = '', suffix = '', locale, className }: Props) {
+/** Counts once when it scrolls into view; the final value is in the markup from the start. */
+export function Counter({ value, from = 0, decimals = 0, prefix = '', suffix = '', locale, className }: Props) {
   const ref = useRef<HTMLSpanElement>(null)
   const fmt = (n: number) =>
     n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
@@ -21,8 +23,8 @@ export function Counter({ value, decimals = 0, prefix = '', suffix = '', locale,
       const el = ref.current?.querySelector<HTMLSpanElement>('[data-count]')
       if (!el) return
       gsap.matchMedia().add(MOTION_OK, () => {
-        const state = { n: 0 }
-        el.textContent = fmt(0)
+        const state = { n: from }
+        el.textContent = fmt(from)
         const tween = gsap.to(state, {
           n: value,
           duration: 1.8,
@@ -39,7 +41,7 @@ export function Counter({ value, decimals = 0, prefix = '', suffix = '', locale,
         }
       })
     },
-    { scope: ref, dependencies: [value, locale], revertOnUpdate: true },
+    { scope: ref, dependencies: [value, from, locale], revertOnUpdate: true },
   )
 
   return (

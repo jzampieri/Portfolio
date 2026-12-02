@@ -1,88 +1,147 @@
-import { useMemo, useRef } from 'react'
-import world from '../content/world-map.json'
+import { useEffect, useRef, useState } from 'react'
 import type { PlaceId } from '../content/site'
 import { useLang } from '../lib/i18n'
-import { gsap, useGSAP, MOTION_OK } from '../lib/gsap'
+import { gsap, useGSAP, FINE_POINTER, MOTION_OK } from '../lib/gsap'
+import { ARCS, PLACES, createGlobe, createGlobeState, kmFromBase, type Globe } from '../lib/globe'
 import { RevealText } from './motion/RevealText'
 
-type Point = { x: number; y: number }
-
-const DOT = 0.3
-const PLACES: PlaceId[] = ['saoPaulo', 'beijing', 'santiago', 'santoDomingo']
-/** Which story step lights each place, and how wide its glow of dots is (map units). */
-const STEP_OF: Record<PlaceId, number> = { saoPaulo: 0, beijing: 1, santiago: 2, santoDomingo: 2 }
-const GLOW: Record<PlaceId, number> = { saoPaulo: 8, beijing: 9, santiago: 4, santoDomingo: 2.4 }
-/** Label side, so neighbouring pins never stack their tags. */
+/** Preferred label side, so neighbouring pins never stack their tags (flipped when it would leave the screen). */
 const SIDE: Record<PlaceId, 'left' | 'right'> = {
   saoPaulo: 'right',
   beijing: 'right',
   santiago: 'left',
   santoDomingo: 'left',
 }
-const ARCS: PlaceId[] = ['beijing', 'santiago', 'santoDomingo']
 
-const pins = world.pins as Record<PlaceId, Point>
-const points = world.points as [number, number][]
+const KM = Object.fromEntries(ARCS.map((id) => [id, kmFromBase(id)])) as Record<(typeof ARCS)[number], number>
 
-const dotsPath = (pts: [number, number][]) =>
-  pts.map(([x, y]) => `M${x - DOT} ${y}a${DOT} ${DOT} 0 1 0 ${2 * DOT} 0a${DOT} ${DOT} 0 1 0 ${-2 * DOT} 0`).join('')
+/** ~5.8k land dots live in /public and are fetched once, after the page is idle. */
+let dotsCache: Promise<number[]> | null = null
+const loadDots = () =>
+  (dotsCache ??= fetch('/globe-dots.json')
+    .then((r) => (r.ok ? (r.json() as Promise<number[]>) : Promise.reject(new Error(String(r.status)))))
+    .catch(() => {
+      dotsCache = null
+      return []
+    }))
 
-/** A quadratic arc that bows away from the straight line, always upward (or left when vertical). */
-function arc(a: Point, b: Point) {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const dist = Math.hypot(dx, dy)
-  let nx = -dy / dist
-  let ny = dx / dist
-  if (ny > 0 || (Math.abs(ny) < 0.2 && nx > 0)) {
-    nx = -nx
-    ny = -ny
-  }
-  const bow = Math.min(dist * 0.32, 16)
-  const cx = (a.x + b.x) / 2 + nx * bow
-  const cy = (a.y + b.y) / 2 + ny * bow
-  return `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`
+function useGlobeDots() {
+  const [dots, setDots] = useState<number[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    const start = () => loadDots().then((d) => alive && setDots(d))
+    const idle = window.requestIdleCallback?.(start, { timeout: 1500 }) ?? window.setTimeout(start, 300)
+    return () => {
+      alive = false
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle)
+      else window.clearTimeout(idle)
+    }
+  }, [])
+  return dots
 }
 
 export function Reach() {
   const { t } = useLang()
   const r = t.reach
   const rootRef = useRef<HTMLElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const coordsRef = useRef<HTMLParagraphElement>(null)
+  const kmRef = useRef<HTMLSpanElement>(null)
+  const globeRef = useRef<Globe | null>(null)
+  const [state] = useState(createGlobeState)
+  const dots = useGlobeDots()
+  const dotsRef = useRef<number[] | null>(null)
+  const kmText = (n: number) => new Intl.NumberFormat(t.locale, { maximumFractionDigits: 0 }).format(Math.round(n))
 
-  const geometry = useMemo(() => {
-    const glow = {} as Record<PlaceId, string>
-    PLACES.forEach((id) => {
-      const p = pins[id]
-      glow[id] = dotsPath(points.filter(([x, y]) => Math.hypot(x - p.x, y - p.y) <= GLOW[id]))
+  /* The renderer draws while the globe is on screen, from whatever the state says. */
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const stage = stageRef.current
+    if (!canvas || !stage) return
+    const labels = Object.fromEntries(
+      PLACES.map((id) => [id, stage.querySelector<HTMLElement>(`[data-label="${id}"]`)]),
+    )
+    const deg = new Intl.NumberFormat(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const km = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 0 })
+    const [N, S, E, W] = r.compass
+    let lastCoords = ''
+    let lastKm = ''
+
+    const globe = createGlobe(canvas, state, {
+      labels,
+      onFrame: (lat, lng) => {
+        const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180
+        const coords = `${deg.format(Math.abs(lat))}° ${lat >= 0 ? N : S}  ${deg.format(Math.abs(wrapped))}° ${wrapped >= 0 ? E : W}`
+        if (coords !== lastCoords && coordsRef.current) coordsRef.current.textContent = lastCoords = coords
+        // how far the data has gone so far: the longest route drawn, counted as it is drawn
+        const far = Math.max(...ARCS.map((id) => state.draw[id] * KM[id]))
+        const value = km.format(Math.round(far))
+        if (value !== lastKm && kmRef.current) kmRef.current.textContent = lastKm = value
+      },
     })
-    return {
-      base: dotsPath(points),
-      glow,
-      arcs: ARCS.map((id) => ({ id, d: arc(pins.saoPaulo, pins[id]) })),
+    if (!globe) return
+    globeRef.current = globe
+    globe.resize()
+    if (dotsRef.current) globe.setDots(dotsRef.current)
+
+    const ro = new ResizeObserver(() => globe.resize())
+    ro.observe(stage)
+    const tick = (time: number) => globe.render(time)
+    let running = false
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting === running) return
+        running = entry.isIntersecting
+        if (running) gsap.ticker.add(tick)
+        else gsap.ticker.remove(tick)
+      },
+      { rootMargin: '160px 0px' },
+    )
+    io.observe(stage)
+    return () => {
+      io.disconnect()
+      ro.disconnect()
+      gsap.ticker.remove(tick)
+      globeRef.current = null
     }
-  }, [])
+  }, [state, t.locale, r.compass])
+
+  useEffect(() => {
+    dotsRef.current = dots
+    if (dots) globeRef.current?.setDots(dots)
+  }, [dots])
 
   useGSAP(
     () => {
       const root = rootRef.current
       if (!root) return
+      const s = state
+      const settle = (view: { lat: number; lng: number; spin: number }) => {
+        Object.assign(s, view, { zoom: 1, tiltLat: 0, tiltLng: 0 })
+        ARCS.forEach((id) => (s.draw[id] = 1))
+        PLACES.forEach((id) => (s.lit[id] = 1))
+        globeRef.current?.invalidate()
+      }
 
-      /* Desktop: pinned; scrolling sends the work out from São Paulo, one region at a time. */
-      gsap.matchMedia().add(`(min-width: 900px) and ${MOTION_OK}`, () => {
+      gsap.matchMedia().add({ wide: '(min-width: 900px)', motion: MOTION_OK, fine: FINE_POINTER }, (ctx) => {
+        const { wide, motion, fine } = ctx.conditions as { wide: boolean; motion: boolean; fine: boolean }
+        s.motion = motion
+
+        // Reduced motion: one still frame, every route drawn, the Americas facing the reader.
+        if (!motion) return settle({ lat: 4, lng: -42, spin: 0 })
+        // Phones: no pinning; the globe turns slowly on its own with all the routes live.
+        if (!wide) return settle({ lat: -6, lng: -60, spin: 7 })
+
+        /* Desktop: pinned. Scrolling turns the planet almost a full revolution, from São Paulo
+           east to Beijing and on across the Pacific to the CALA region, drawing each route. */
         root.classList.add('is-live')
         const q = gsap.utils.selector(root)
         const steps = q('.reach__step')
         const bars = q('.reach__bar i')
-
-        q<SVGPathElement>('.reach__arc').forEach((path) => {
-          const len = path.getTotalLength()
-          gsap.set(path, { strokeDasharray: len, strokeDashoffset: len })
-        })
-        gsap.set(q('.reach__glow'), { opacity: 0 })
-        // labels only fade: their transform positions them beside the pin and must stay untouched
-        gsap.set(q('.reach__label'), { autoAlpha: 0 })
-        gsap.set(q('.reach__comet'), { autoAlpha: 0 })
-        PLACES.forEach((id) => gsap.set(q(`[data-pin="${id}"]`), { scale: 0, svgOrigin: `${pins[id].x} ${pins[id].y}` }))
+        Object.assign(s, { lat: -14, lng: -47, zoom: 1.06, spin: 0 })
+        ARCS.forEach((id) => (s.draw[id] = 0))
+        PLACES.forEach((id) => (s.lit[id] = 0))
         gsap.set(steps, { autoAlpha: 0, yPercent: 30 })
         gsap.set(steps[0], { autoAlpha: 1, yPercent: 0 })
         gsap.set(bars, { scaleX: 0 })
@@ -92,46 +151,53 @@ export function Reach() {
           scrollTrigger: {
             trigger: root,
             start: 'top top',
-            end: '+=300%',
+            end: '+=320%',
             pin: true,
-            scrub: 0.8,
+            scrub: 0.9,
             anticipatePin: 1,
-            invalidateOnRefresh: true,
           },
         })
 
-        const arrive = (id: PlaceId, at: number) => {
-          tl.to(q(`[data-pin="${id}"]`), { scale: 1, duration: 0.2, ease: 'back.out(2.5)' }, at)
-          tl.to(q(`[data-glow="${id}"]`), { opacity: 1, duration: 0.3 }, at)
-          tl.to(q(`[data-label="${id}"]`), { autoAlpha: 1, duration: 0.2 }, at + 0.05)
-        }
-
-        for (let s = 0; s < 4; s++) {
-          if (s > 0) {
-            tl.to(steps[s - 1], { autoAlpha: 0, yPercent: -30, duration: 0.25 }, s)
-            tl.to(steps[s], { autoAlpha: 1, yPercent: 0, duration: 0.25 }, s + 0.15)
+        for (let i = 0; i < 4; i++) {
+          if (i > 0) {
+            tl.to(steps[i - 1], { autoAlpha: 0, yPercent: -30, duration: 0.25 }, i)
+            tl.to(steps[i], { autoAlpha: 1, yPercent: 0, duration: 0.25 }, i + 0.15)
           }
-          tl.to(bars[s], { scaleX: 1, duration: 1 }, s)
+          tl.to(bars[i], { scaleX: 1, duration: 1 }, i)
         }
 
-        arrive('saoPaulo', 0.1)
-        ARCS.forEach((id) => {
-          const at = STEP_OF[id]
-          const arcEl = root.querySelector<SVGPathElement>(`[data-arc="${id}"]`)
-          if (!arcEl) return
-          const comet = q(`[data-comet="${id}"]`)
-          tl.to(arcEl, { strokeDashoffset: 0, duration: 0.75, ease: 'power1.inOut' }, at)
-          tl.set(comet, { autoAlpha: 1 }, at)
-          tl.to(comet, { motionPath: { path: arcEl }, duration: 0.75, ease: 'power1.inOut' }, at)
-          tl.to(comet, { autoAlpha: 0, duration: 0.05 }, at + 0.75)
-          arrive(id, at + 0.72)
-        })
-        tl.to({}, { duration: 0.3 }, 4)
+        tl.to(s.lit, { saoPaulo: 1, duration: 0.3, ease: 'power2.out' }, 0.05)
+          // to China: the route leaves São Paulo north-east and the globe follows it round
+          .to(s, { lng: 112, lat: 30, zoom: 1, duration: 1.15, ease: 'power2.inOut' }, 0.55)
+          .to(s.draw, { beijing: 1, duration: 1.05, ease: 'power1.inOut' }, 0.6)
+          .to(s.lit, { beijing: 1, duration: 0.3, ease: 'power2.out' }, 1.55)
+          // on across the Pacific to Chile and the Dominican Republic
+          .to(s, { lng: 290, lat: -6, duration: 1.15, ease: 'power2.inOut' }, 1.9)
+          .to(s.draw, { santiago: 1, duration: 0.55, ease: 'power1.inOut' }, 2.45)
+          .to(s.draw, { santoDomingo: 1, duration: 0.6, ease: 'power1.inOut' }, 2.55)
+          .to(s.lit, { santiago: 1, duration: 0.3, ease: 'power2.out' }, 2.95)
+          .to(s.lit, { santoDomingo: 1, duration: 0.3, ease: 'power2.out' }, 3.1)
+          // step back: the whole network, the long route vanishing over the horizon
+          .to(s, { lng: 318, lat: 8, zoom: 0.92, duration: 0.9, ease: 'power2.inOut' }, 3.15)
+          .to({}, { duration: 0.3 }, 4)
 
-        return () => root.classList.remove('is-live')
+        /* With a mouse, the globe leans a few degrees toward the cursor. */
+        if (!fine) return () => root.classList.remove('is-live')
+        const latTo = gsap.quickTo(s, 'tiltLat', { duration: 1.2, ease: 'power3.out' })
+        const lngTo = gsap.quickTo(s, 'tiltLng', { duration: 1.2, ease: 'power3.out' })
+        const lean = (e: PointerEvent) => {
+          lngTo((e.clientX / window.innerWidth - 0.5) * -14)
+          latTo((e.clientY / window.innerHeight - 0.5) * 9)
+        }
+        root.addEventListener('pointermove', lean)
+        return () => {
+          root.removeEventListener('pointermove', lean)
+          root.classList.remove('is-live')
+          Object.assign(s, { tiltLat: 0, tiltLng: 0 })
+        }
       })
     },
-    { scope: rootRef, dependencies: [t.locale], revertOnUpdate: true },
+    { scope: rootRef },
   )
 
   return (
@@ -159,42 +225,31 @@ export function Reach() {
         </div>
 
         <div className="reach__canvas">
-          <div className="reach__map">
-            <svg
-              className="reach__svg"
-              viewBox={`0 0 ${world.width} ${world.height}`}
+          <div ref={stageRef} className="globe">
+            <canvas
+              ref={canvasRef}
+              className="globe__canvas"
               role="img"
-              aria-label={PLACES.map((id) => r.places[id].name).join(', ')}
-            >
-              <path className="reach__dots" d={geometry.base} />
-              {PLACES.map((id) => (
-                <path key={id} className="reach__glow" data-glow={id} d={geometry.glow[id]} />
-              ))}
-              {geometry.arcs.map((a) => (
-                <path key={a.id} className="reach__arc" data-arc={a.id} d={a.d} />
-              ))}
-              {geometry.arcs.map((a) => (
-                <circle key={a.id} className="reach__comet" data-comet={a.id} r={0.75} cx={0} cy={0} />
-              ))}
-              {PLACES.map((id) => (
-                <g key={id} className="reach__pin" data-pin={id}>
-                  <circle className="reach__pulse" cx={pins[id].x} cy={pins[id].y} r={1.1} />
-                  <circle className="reach__dot" cx={pins[id].x} cy={pins[id].y} r={0.9} />
-                </g>
-              ))}
-            </svg>
+              aria-label={`${r.globe}: ${ARCS.map((id) => `${r.places[id].name} (${kmText(KM[id])} km)`).join(', ')}`}
+            />
             {PLACES.map((id) => (
-              <span
-                key={id}
-                className={`reach__label reach__label--${SIDE[id]}`}
-                data-label={id}
-                style={{ left: `${(pins[id].x / world.width) * 100}%`, top: `${(pins[id].y / world.height) * 100}%` }}
-                aria-hidden="true"
-              >
-                <strong>{r.places[id].name}</strong>
-                <span>{r.places[id].tag}</span>
+              <span key={id} className="globe__label" data-label={id} data-side={SIDE[id]} aria-hidden="true">
+                <span className={`reach__label reach__label--${SIDE[id]}`}>
+                  <strong>{r.places[id].name}</strong>
+                  <span>{r.places[id].tag}</span>
+                </span>
               </span>
             ))}
+            {/* live readouts; the canvas label already carries the same facts for screen readers */}
+            <div className="globe__hud" aria-hidden="true">
+              <p className="globe__distance">
+                <span className="globe__hud-label">{r.distance}</span>
+                <span className="globe__hud-value">
+                  <span ref={kmRef} /> km
+                </span>
+              </p>
+              <p className="globe__coords" ref={coordsRef} />
+            </div>
           </div>
         </div>
       </div>

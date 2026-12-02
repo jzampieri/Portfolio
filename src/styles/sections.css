@@ -1,61 +1,4 @@
 /* ================================================================== */
-/* PRELOADER                                                           */
-/* ================================================================== */
-
-.loader-wrap {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-}
-
-.loader {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: var(--pad-x);
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.loader__name {
-  display: flex;
-  gap: 0.28em;
-  overflow: hidden;
-  font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.loader__name > span,
-.loader__count > span {
-  display: inline-block;
-}
-
-.loader__count {
-  overflow: hidden;
-  font-family: var(--mono);
-  font-size: clamp(4.5rem, 2rem + 9vw, 11rem);
-  font-weight: 380;
-  line-height: 0.86;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-
-.loader__curve {
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  top: calc(100% - 1px);
-  height: 16vh;
-  background: var(--ink);
-  border-radius: 0 0 50% 50%;
-  transform-origin: top center;
-}
-
-/* ================================================================== */
 /* TOP BAR, ROUND MENU BUTTON, FULL-SCREEN MENU                        */
 /* ================================================================== */
 
@@ -208,18 +151,32 @@
   z-index: 90;
 }
 
+.fab > .magnetic {
+  display: block;
+}
+
 .fab__button {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: grid;
   place-items: center;
-  width: clamp(62px, 5.4vw, 80px);
-  aspect-ratio: 1;
+  /* whole pixels, so the two hairlines of the icon land on the pixel grid and stay crisp */
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   background: var(--ink);
   color: var(--bg);
-  transition: background-color 0.6s var(--ease-out);
+  transition:
+    background-color 0.6s var(--ease-out),
+    color 0.6s var(--ease-out);
+}
+
+@media (max-width: 899px) {
+  .fab__button {
+    width: 60px;
+    height: 60px;
+  }
 }
 
 .fab__button::before {
@@ -249,30 +206,61 @@
   color: var(--on-accent);
 }
 
+/* Scroll progress, inside the button so it moves with it and can never drift off-centre. */
+.fab__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease-out);
+}
+
+.fab__ring circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.fab__track {
+  opacity: 0.18;
+}
+
+.fab__progress {
+  stroke-linecap: round;
+  /* path length is normalised to 100: GSAP rounds px values, so 0..1 would only ever snap */
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.fab__button.is-open .fab__ring {
+  opacity: 0;
+}
+
 .fab__icon {
   position: relative;
   display: block;
-  width: 28px;
-  height: 12px;
+  width: 24px;
+  height: 8px;
 }
 
 .fab__line {
   position: absolute;
   left: 0;
-  right: 0;
-  height: 1.5px;
+  width: 100%;
+  height: 2px;
   border-radius: 2px;
   background: currentColor;
   transition:
-    top 0.45s var(--ease-out),
-    transform 0.7s cubic-bezier(0.68, -0.6, 0.32, 1.6);
+    top 0.5s var(--ease-out),
+    transform 0.6s var(--ease-out);
 }
 
 .fab__line:first-child {
   top: 0;
 }
 .fab__line:last-child {
-  top: calc(100% - 1.5px);
+  top: 6px;
 }
 
 /* Hover: each line wipes out to the right and draws back in from the left. */
@@ -305,11 +293,11 @@
 }
 
 .fab__button.is-open .fab__line:first-child {
-  top: calc(50% - 0.75px);
+  top: 3px;
   transform: rotate(45deg);
 }
 .fab__button.is-open .fab__line:last-child {
-  top: calc(50% - 0.75px);
+  top: 3px;
   transform: rotate(-45deg);
 }
 
@@ -483,6 +471,22 @@
   min-height: 100svh;
   padding-top: clamp(112px, 16vh, 176px);
   overflow: clip;
+}
+
+/* The live dot field sits behind everything in the hero and fades out at the edges. */
+.dot-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 45%, #000 45%, transparent 100%);
+  mask-image: radial-gradient(120% 90% at 50% 45%, #000 45%, transparent 100%);
+}
+
+.hero__top,
+.hero__bottom {
+  position: relative;
+  z-index: 1;
 }
 
 .hero__top {
@@ -1578,64 +1582,35 @@
   grid-column: 4 / -1;
 }
 
-.reach__map {
+/* The globe's stage: a square the canvas fills, with labels and readouts laid over it. */
+.globe {
   position: relative;
+  width: min(100%, 86svh);
+  aspect-ratio: 1;
+  margin-inline: auto;
 }
 
-.reach__svg {
-  display: block;
+.globe__canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  overflow: visible;
+  height: 100%;
 }
 
-.reach__dots {
-  fill: var(--ink);
-  opacity: 0.17;
-}
-
-.reach__glow {
-  fill: var(--accent);
-}
-
-.reach__arc {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 0.32;
-  stroke-linecap: round;
-}
-
-.reach__comet {
-  fill: var(--accent);
-}
-
-.reach__dot {
-  fill: var(--accent);
-  stroke: var(--bg);
-  stroke-width: 0.3;
-}
-
-.reach__pulse {
-  fill: var(--accent);
-  opacity: 0.35;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pin-pulse 2.4s var(--ease-out) infinite;
-}
-
-@keyframes pin-pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.4;
-  }
-  to {
-    transform: scale(3.2);
-    opacity: 0;
-  }
+.globe__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .reach__label {
   position: absolute;
+  top: 0;
+  left: 0;
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
@@ -1646,7 +1621,6 @@
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
-  pointer-events: none;
 }
 
 .reach__label span {
@@ -1654,16 +1628,55 @@
 }
 
 .reach__label--right {
-  transform: translate(18px, -50%);
+  transform: translate(16px, -50%);
 }
 
 .reach__label--left {
-  transform: translate(calc(-100% - 18px), -50%);
+  transform: translate(calc(-100% - 16px), -50%);
 }
 
-/* Static (phones, reduced motion): every place lit, the list of steps under the title. */
-.reach:not(.is-live) .reach__comet {
-  display: none;
+/* Two quiet instrument readouts under the globe: how far the data went, and where the globe faces. */
+.globe__hud {
+  position: absolute;
+  inset: auto 0 2% 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.globe__hud p {
+  margin: 0;
+}
+
+.globe__distance {
+  display: grid;
+  gap: 6px;
+}
+
+.globe__coords {
+  white-space: pre;
+}
+
+.globe__hud-label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.6875rem;
+}
+
+.globe__hud-value {
+  font-family: var(--font);
+  font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.75rem);
+  font-weight: 520;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--ink);
 }
 
 /* Live: one screen tall, one step at a time with a progress bar. */
@@ -1708,15 +1721,8 @@
   .reach__canvas {
     grid-column: 1 / -1;
   }
-  /* phones: the map keeps a readable scale and pans sideways */
-  .reach__canvas {
-    overflow-x: auto;
-    margin-inline: calc(-1 * var(--pad-x));
-    padding: 24px var(--pad-x);
-    scrollbar-width: none;
-  }
-  .reach__map {
-    width: 760px;
+  .globe {
+    width: min(100%, 560px);
   }
 }
 
@@ -1866,26 +1872,6 @@
   }
 }
 
-.copy-pill {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 95;
-  padding: 12px 20px;
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  pointer-events: none;
-  visibility: hidden;
-}
-
-@media (hover: none), (pointer: coarse) {
-  .copy-pill {
-    display: none;
-  }
-}
 
 /* Footer */
 .footer {
@@ -2007,3 +1993,166 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ================================================================== */
+/* RESULTS: tilt light and the 8% to 3.6% slope                        */
+/* ================================================================== */
+
+.tile {
+  isolation: isolate;
+  --spot: 0.1;
+}
+
+.tile--soft,
+.tile--line {
+  --spot: 0.6;
+}
+
+.tile--accent {
+  --spot: 0.18;
+}
+
+/* a soft light that follows the cursor across the tile, under its content */
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / var(--spot)), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover::before {
+    opacity: 1;
+  }
+}
+
+.slope {
+  position: absolute;
+  top: clamp(22px, 2.4vw, 38px);
+  right: clamp(22px, 2.4vw, 38px);
+  width: min(44%, 320px);
+  height: auto;
+  overflow: visible;
+}
+
+.slope__axis {
+  stroke: var(--line-on-ink);
+  stroke-width: 1;
+}
+
+.slope__line {
+  fill: none;
+  stroke: var(--accent-on-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+}
+
+.slope__start {
+  fill: var(--muted-on-ink);
+}
+
+.slope__end {
+  fill: var(--accent-on-ink);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.slope__tag {
+  font-family: var(--mono);
+  font-size: 13px;
+  fill: var(--muted-on-ink);
+}
+
+.slope__tag--end {
+  fill: var(--bg);
+}
+
+@media (max-width: 599px) {
+  .slope {
+    width: 46%;
+  }
+}
+
+/* ================================================================== */
+/* WORK: directional ink fill on hover                                 */
+/* ================================================================== */
+
+.job__row {
+  position: relative;
+  isolation: isolate;
+  transition:
+    opacity 0.5s var(--ease-out),
+    color 0.35s var(--ease-out);
+}
+
+.job__fill {
+  position: absolute;
+  inset: 0 calc(-1 * var(--pad-x));
+  z-index: -1;
+  background: var(--ink);
+  clip-path: inset(100% 0% 0% 0%);
+  pointer-events: none;
+}
+
+.job__row.is-filled {
+  color: var(--bg);
+}
+
+.job__row.is-filled .job__period {
+  color: var(--muted-on-ink);
+}
+
+.job__row.is-filled .job__toggle {
+  border-color: rgb(238 238 236 / 0.3);
+}
+
+.job.is-open .job__row.is-filled .job__toggle {
+  background: var(--bg);
+  border-color: var(--bg);
+  color: var(--ink);
+}
+
+.job__row .job__period,
+.job__row .job__toggle {
+  transition:
+    color 0.35s var(--ease-out),
+    border-color 0.35s var(--ease-out),
+    background-color 0.35s var(--ease-out),
+    transform 0.5s var(--ease-out);
+}
+
+/* ================================================================== */
+/* LANGUAGE CURTAIN                                                    */
+/* ================================================================== */
+
+.lang-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--bg);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lang-curtain__mask {
+  overflow: clip;
+  padding-bottom: 0.08em;
+}
+
+.lang-curtain__word {
+  display: block;
+  font-size: clamp(4rem, 2rem + 9vw, 11rem);
+  font-weight: 540;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+

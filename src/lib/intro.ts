@@ -1,28 +1,26 @@
-/** Resolves when the preloader has lifted (or immediately when it is skipped). */
+/*
+  The loader is plain HTML in index.html (see the script there): it is on screen from the first paint
+  and leaves when this app reports the page as built. These helpers are the app's side of that handshake.
+*/
+
+declare global {
+  interface Window {
+    __loader?: { ready: () => void }
+    __loaderGone?: boolean
+  }
+}
+
 let resolveIntro: () => void = () => {}
 
+/** Resolves as the loader's squares start to leave (or at once when there is no loader). */
 export const introReady = new Promise<void>((resolve) => {
   resolveIntro = resolve
 })
 
-export const markIntroDone = () => resolveIntro()
-
-const SEEN_KEY = 'jz-intro-seen'
-
-/** The preloader plays once per browser session; returning in the same tab goes straight in. */
-export function shouldPlayIntro(reduced: boolean) {
-  if (reduced) return false
-  try {
-    return sessionStorage.getItem(SEEN_KEY) !== '1'
-  } catch {
-    return true
-  }
+if (typeof window !== 'undefined') {
+  if (window.__loaderGone || !document.getElementById('ld')) resolveIntro()
+  else window.addEventListener('loader:leave', () => resolveIntro(), { once: true })
 }
 
-export function rememberIntro() {
-  try {
-    sessionStorage.setItem(SEEN_KEY, '1')
-  } catch {
-    /* storage unavailable */
-  }
-}
+/** The page is built and measured: the loader may go as soon as everything else has arrived. */
+export const signalReady = () => window.__loader?.ready()

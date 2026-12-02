@@ -7,6 +7,9 @@
 html {
   color-scheme: light;
   background: var(--bg);
+  /* the scrollbar's room is always kept: locking the page (loader, menu) must not change its width,
+     or every split text and scroll trigger has to be measured again when the bar comes back */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scrollbar-color: var(--ink) var(--bg);
@@ -129,6 +132,16 @@ button {
 
 .nowrap {
   white-space: nowrap;
+}
+
+/* Title letters tip up in 3D: each word is its own small stage. */
+.reveal-word {
+  perspective: 600px;
+}
+
+.reveal-char {
+  display: inline-block;
+  backface-visibility: hidden;
 }
 
 /* SplitText masks: give descenders room so g, p, y are never shaved off. */
@@ -404,4 +417,36 @@ main {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Contextual cursor                                                   */
+/* ------------------------------------------------------------------ */
+
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.cursor.is-dark {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.cursor__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }

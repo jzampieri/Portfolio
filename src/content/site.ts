@@ -144,7 +144,7 @@ export const toolRows: Tool[][] = [
 export const toolLabel = (tool: Tool, lang: Lang) =>
   typeof tool.label === 'string' ? tool.label : tool.label[lang]
 
-/** Places on the reach map; coordinates are precomputed in world-map.json. */
+/** Places on the reach globe; coordinates live in lib/globe.ts. */
 export type PlaceId = 'saoPaulo' | 'beijing' | 'santiago' | 'santoDomingo'
 
 /* ------------------------------------------------------------------ */
@@ -202,6 +202,11 @@ export interface Dictionary {
     title: string
     places: Record<PlaceId, { name: string; tag: string }>
     steps: { title: string; text: string }[]
+    /** label of the live distance readout beside the globe */
+    distance: string
+    /** N, S, E, W */
+    compass: [string, string, string, string]
+    globe: string
   }
   results: {
     title: string
@@ -217,6 +222,8 @@ export interface Dictionary {
     now: string
     expand: string
     collapse: string
+    /** Short label for the contextual cursor over a closed row. */
+    open: string
     roles: Record<CompanySlug, Role>
   }
   stack: {
@@ -307,10 +314,13 @@ const pt: Dictionary = {
         text: 'Na Amdocs, sistemas críticos de operadoras de telecom da região CALA.',
       },
       {
-        title: '4 países, 2 idiomas',
-        text: 'E uma regra em todos eles: o dado chega inteiro do outro lado.',
+        title: '3 continentes, 2 idiomas',
+        text: 'Quase 18 mil km de uma ponta à outra, e a mesma regra em todas: o dado chega inteiro.',
       },
     ],
+    distance: 'Distância de São Paulo',
+    compass: ['N', 'S', 'L', 'O'],
+    globe: 'Globo com as rotas que saem de São Paulo',
   },
   results: {
     title: 'O que deu para medir',
@@ -363,6 +373,7 @@ const pt: Dictionary = {
     now: 'hoje',
     expand: 'Ver detalhes',
     collapse: 'Fechar',
+    open: 'Abrir',
     roles: {
       amdocs: {
         title: 'Engenheiro de Software Pleno',
@@ -517,10 +528,13 @@ const en: Dictionary = {
         text: 'At Amdocs, critical telecom carrier systems across the CALA region.',
       },
       {
-        title: '4 countries, 2 languages',
-        text: 'And one rule in all of them: the data arrives whole on the other side.',
+        title: '3 continents, 2 languages',
+        text: 'Almost 18,000 km from end to end, and the same rule at every one: the data arrives whole.',
       },
     ],
+    distance: 'Distance from São Paulo',
+    compass: ['N', 'S', 'E', 'W'],
+    globe: 'Globe with the routes leaving São Paulo',
   },
   results: {
     title: 'What could be measured',
@@ -573,6 +587,7 @@ const en: Dictionary = {
     now: 'now',
     expand: 'Show details',
     collapse: 'Close',
+    open: 'Open',
     roles: {
       amdocs: {
         title: 'Software Engineer',
